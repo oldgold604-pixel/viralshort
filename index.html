@@ -371,69 +371,7 @@
       document.body.removeChild(a);
     }
 
-    async function renderVideo() {
-      const overlay = document.getElementById("renderOverlay");
-      const progText = document.getElementById("renderProgress");
-      const readyBox = document.getElementById("downloadReadyBox");
-      const manualLink = document.getElementById("manualDownloadLink");
-      const wasPlaying = isPlaying;
-      isPlaying = false;
-      overlay.classList.remove("hidden");
-      readyBox.classList.add("hidden");
-
-      const stream = canvas.captureStream(30);
-      let mimeType = "video/webm;codecs=vp9";
-      lastVideoExt = "webm";
-      if (MediaRecorder.isTypeSupported("video/mp4")) {
-        mimeType = "video/mp4";
-        lastVideoExt = "mp4";
-      } else if (!MediaRecorder.isTypeSupported(mimeType)) {
-        mimeType = "video/webm";
-      }
-
-      const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 5000000 });
-      const chunks = [];
-      recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
-
-      recorder.onstop = () => {
-        lastVideoBlob = new Blob(chunks, { type: mimeType });
-        const url = URL.createObjectURL(lastVideoBlob);
-        const filename = `viralshort-1080p.${lastVideoExt}`;
-        manualLink.href = url;
-        manualLink.download = filename;
-
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-
-        overlay.classList.add("hidden");
-        readyBox.classList.remove("hidden");
-        isPlaying = wasPlaying;
-        slideStartTime = performance.now();
-      };
-
-      recorder.start();
-      const totalMs = slides.length * SLIDE_DURATION;
-      const start = performance.now();
-
-      function step(now) {
-        const elapsed = now - start;
-        if (elapsed >= totalMs) {
-          progText.textContent = "100%";
-          recorder.stop();
-          return;
-        }
-        const sIdx = Math.min(slides.length - 1, Math.floor(elapsed / SLIDE_DURATION));
-        const sProg = (elapsed % SLIDE_DURATION) / SLIDE_DURATION;
-        drawFrame(sIdx, sProg);
-        progText.textContent = `${Math.round((elapsed / totalMs) * 100)}%`;
-        requestAnimationFrame(step);
-      }
-      requestAnimationFrame(step);
-    }
+    
 
     async function shareLastVideo() {
       if (!lastVideoBlob) return;
@@ -444,7 +382,77 @@
         document.getElementById("manualDownloadLink").click();
       }
     }
+    async function renderVideo() {
+      const overlay = document.getElementById("renderOverlay");
+      const progText = document.getElementById("renderProgress");
+      const readyBox = document.getElementById("downloadReadyBox");
+      const manualLink = document.getElementById("manualDownloadLink");
+      const wasPlaying = isPlaying;
+      isPlaying = false;
+      overlay.classList.remove("hidden");
+      progText.textContent = "1%";
+      readyBox.classList.add("hidden");
 
+      try {
+        const stream = canvas.captureStream(30);
+        const candidates = [
+          { mime: "video/webm;codecs=vp8", ext: "webm" },
+          { mime: "video/webm", ext: "webm" },
+          { mime: "video/mp4", ext: "mp4" }
+        ];
+        let chosen = candidates.find(c => MediaRecorder.isTypeSupported(c.mime));
+        lastVideoExt = chosen ? chosen.ext : "webm";
+
+        const options = chosen ? { mimeType: chosen.mime, videoBitsPerSecond: 2500000 } : {};
+        const recorder = new MediaRecorder(stream, options);
+        const chunks = [];
+        recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+
+        recorder.onstop = () => {
+          lastVideoBlob = new Blob(chunks, { type: recorder.mimeType || "video/webm" });
+          const url = URL.createObjectURL(lastVideoBlob);
+          const filename = `viralshort-1080p.${lastVideoExt}`;
+          manualLink.href = url;
+          manualLink.download = filename;
+
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+
+          overlay.classList.add("hidden");
+          readyBox.classList.remove("hidden");
+          isPlaying = wasPlaying;
+          slideStartTime = performance.now();
+        };
+
+        recorder.start(200);
+        const totalMs = slides.length * SLIDE_DURATION;
+        const start = performance.now();
+
+        function step(now) {
+          const elapsed = now - start;
+          if (elapsed >= totalMs) {
+            progText.textContent = "100%";
+            recorder.stop();
+            return;
+          }
+          const sIdx = Math.min(slides.length - 1, Math.floor(elapsed / SLIDE_DURATION));
+          const sProg = (elapsed % SLIDE_DURATION) / SLIDE_DURATION;
+          drawFrame(sIdx, sProg);
+          progText.textContent = `${Math.max(1, Math.round((elapsed / totalMs) * 100))}%`;
+          requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      } catch (err) {
+        overlay.classList.add("hidden");
+        isPlaying = wasPlaying;
+        alert("Render Error: " + err.message);
+      }
+    }
+    
     function animate(now) {
       if (isPlaying && document.getElementById("renderOverlay").classList.contains("hidden")) {
         const elapsed = now - slideStartTime;
