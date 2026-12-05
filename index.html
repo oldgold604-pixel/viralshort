@@ -3,142 +3,188 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ViralShort Physics Studio — 1080p Engine</title>
+  <title>ViralShort Pro — 3D & Real HD Studio</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     body { background: #09090b; color: #f4f4f5; font-family: system-ui, sans-serif; }
     .grad { background: linear-gradient(90deg, #f59e0b, #ec4899); }
-    .chip { background: #18181b; border: 1px solid #27272a; }
-    .chip:active { border-color: #f59e0b; transform: scale(0.97); }
+    .tab-on { background: #f59e0b; color: #000; font-weight: 800; }
+    .tab-off { background: #18181b; color: #a1a1aa; }
   </style>
 </head>
 <body class="min-h-screen pb-10">
   <header class="sticky top-0 z-30 bg-[#0d0d11]/95 backdrop-blur border-b border-zinc-800 px-4 py-3 flex items-center justify-between">
     <div class="flex items-center gap-2">
       <div class="w-8 h-8 rounded-lg grad flex items-center justify-center text-black font-black">▶</div>
-      <h1 class="font-extrabold text-base">ViralShort <span class="text-amber-400">Physics</span></h1>
+      <h1 class="font-extrabold text-base">ViralShort <span class="text-amber-400">Pro</span></h1>
     </div>
-    <span class="text-[10px] font-bold px-2 py-1 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">AUTO + SOUND</span>
+    <div class="flex gap-1 bg-zinc-900 p-1 rounded-xl border border-zinc-800">
+      <button id="t3d" onclick="switchTab('3d')" class="tab-on px-3 py-1 rounded-lg text-xs">🧊 3D Studio</button>
+      <button id="thd" onclick="switchTab('hd')" class="tab-off px-3 py-1 rounded-lg text-xs">🎬 Real HD</button>
+    </div>
   </header>
 
   <main class="max-w-md mx-auto px-4 pt-4 space-y-4">
-    <!-- 9:16 Live Preview -->
-    <div class="relative rounded-2xl overflow-hidden bg-black border border-zinc-800 shadow-2xl mx-auto" style="aspect-ratio: 9/16; max-height: 460px;">
-      <canvas id="c" width="1080" height="1920" class="w-full h-full object-contain"></canvas>
+    <!-- 9:16 Composite Preview -->
+    <div class="relative rounded-2xl overflow-hidden bg-black border border-zinc-800 shadow-2xl mx-auto" style="aspect-ratio: 9/16; max-height: 440px;">
+      <canvas id="out" width="720" height="1280" class="w-full h-full object-contain"></canvas>
       <div id="overlay" class="hidden absolute inset-0 bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6">
         <div class="w-12 h-12 rounded-full border-4 border-amber-500 border-t-transparent animate-spin mb-3"></div>
-        <p class="font-bold text-white">Rendering 1080p + Sound...</p>
+        <p class="font-bold text-white">Rendering HD Video...</p>
         <p id="prog" class="text-amber-400 font-black text-3xl mt-1">0%</p>
         <p class="text-xs text-zinc-400 mt-2">Screen band mat karein</p>
       </div>
     </div>
 
-    <!-- Main Controls -->
+    <!-- Action Bar -->
     <div class="bg-[#121216] border border-zinc-800 rounded-2xl p-3.5 space-y-3">
       <div class="grid grid-cols-3 gap-2">
-        <button onclick="resetSim(true)" class="py-2 rounded-xl bg-white text-black font-bold text-xs">🔄 Restart</button>
         <button id="sndBtn" onclick="toggleSound()" class="py-2 rounded-xl bg-zinc-800 text-amber-400 font-bold text-xs border border-zinc-700">🔊 Sound ON</button>
-        <select id="durSel" class="bg-zinc-800 text-white font-bold text-xs rounded-xl px-2 border border-zinc-700 outline-none">
-          <option value="15">⏱ 15 Sec</option>
+        <select id="durSel" class="bg-zinc-800 text-white font-bold text-xs rounded-xl px-2 border border-zinc-700">
+          <option value="10">⏱ 10 Sec</option>
+          <option value="15" selected>⏱ 15 Sec</option>
           <option value="20">⏱ 20 Sec</option>
-          <option value="30">⏱ 30 Sec</option>
         </select>
+        <button onclick="reset3D()" class="py-2 rounded-xl bg-white text-black font-bold text-xs">🔄 Reset</button>
       </div>
 
       <button onclick="renderVideo()" class="w-full py-3.5 rounded-xl grad text-black font-extrabold text-sm shadow-lg active:scale-[0.98] transition">
-        🎬 Render &amp; Save 1080p Video (With Sound)
+        🎬 Render &amp; Save HD Video
       </button>
 
       <div id="readyBox" class="hidden bg-emerald-500/10 border border-emerald-500/40 rounded-xl p-3 space-y-2">
         <p class="text-xs font-bold text-emerald-400 text-center">✅ Video Ready! Downloads check karein.</p>
         <div class="grid grid-cols-2 gap-2">
-          <a id="dlLink" download="viral-physics-1080p.webm" class="text-center py-2 rounded-lg bg-emerald-500 text-black font-bold text-xs">⬇ Save Again</a>
+          <a id="dlLink" download="viralshort-hd.webm" class="text-center py-2 rounded-lg bg-emerald-500 text-black font-bold text-xs">⬇ Save Again</a>
           <button onclick="shareVid()" class="py-2 rounded-lg bg-zinc-800 text-white font-bold text-xs border border-zinc-700">📤 Share</button>
         </div>
       </div>
     </div>
 
-    <!-- Style & Hook Settings -->
-    <div class="bg-[#121216] border border-zinc-800 rounded-2xl p-4 space-y-3">
-      <h2 class="font-bold text-sm text-white">Customize Viral Video</h2>
+    <!-- Viral Hook Text (Common) -->
+    <div class="bg-[#121216] border border-zinc-800 rounded-2xl p-3.5 space-y-2">
+      <label class="text-[11px] text-zinc-400 font-bold">Top Viral Hook Text</label>
+      <input id="hookInput" type="text" value="0% to 100% Softness... Satisfying! ✨" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-amber-500" />
+    </div>
+
+    <!-- TAB 1: 3D STUDIO CONTROLS -->
+    <div id="panel3d" class="bg-[#121216] border border-zinc-800 rounded-2xl p-4 space-y-3">
+      <h2 class="font-bold text-sm text-white">🧊 3D Soft-Body Settings</h2>
       <div class="grid grid-cols-2 gap-2">
         <div>
-          <label class="text-[11px] text-zinc-400 block mb-1">Visual Theme</label>
-          <select id="themeSel" onchange="resetSim(false)" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-2.5 py-2 text-xs text-white">
-            <option value="neon">🌈 Neon Rainbow</option>
-            <option value="gold">✨ Luxury Gold</option>
-            <option value="cyber">💖 Cyber Pink</option>
-            <option value="matrix">💚 Matrix Green</option>
+          <label class="text-[11px] text-zinc-400 block mb-1">3D Shape</label>
+          <select id="shapeSel" onchange="buildMesh()" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-2.5 py-2 text-xs text-white">
+            <option value="knot">⭐ Golden Twist</option>
+            <option value="sphere">🫧 Soft Jelly Ball</option>
+            <option value="torus">🍩 Glossy Ring</option>
+            <option value="cube">🧊 Squishy Cube</option>
           </select>
         </div>
         <div>
-          <label class="text-[11px] text-zinc-400 block mb-1">Physics Mode</label>
-          <select id="modeSel" onchange="resetSim(false)" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-2.5 py-2 text-xs text-white">
-            <option value="escape">🔥 Ring Escape</option>
-            <option value="grow">🎈 Growing Ball</option>
-            <option value="chaos">⚡ Speed Chaos</option>
+          <label class="text-[11px] text-zinc-400 block mb-1">Material</label>
+          <select id="matSel" onchange="buildMesh()" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-2.5 py-2 text-xs text-white">
+            <option value="gold">✨ Luxury Gold</option>
+            <option value="pink">💖 Glossy Pink</option>
+            <option value="cyan">💎 Cyber Glass</option>
+            <option value="lime">💚 Neon Slime</option>
           </select>
         </div>
       </div>
+    </div>
 
-      <div>
-        <label class="text-[11px] text-zinc-400 block mb-1">Top Viral Hook Text</label>
-        <input id="hookInput" type="text" value="Wait till the last ring breaks... 😱" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-amber-500" />
+    <!-- TAB 2: REAL HD HUB CONTROLS -->
+    <div id="panelhd" class="hidden bg-[#121216] border border-zinc-800 rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-sm text-white">🎬 Real HD Video Hub</h2>
+        <label class="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-400 border border-amber-500/40 text-xs font-bold cursor-pointer">
+          📂 Phone Upload
+          <input type="file" accept="video/*" onchange="loadLocalVid(event)" class="hidden" />
+        </label>
+      </div>
+
+      <!-- Free Pexels API Key Box -->
+      <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl p-2.5 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] text-zinc-400">Free Pexels API Key (1-time setup)</span>
+          <a href="https://www.pexels.com/api/new/" target="_blank" class="text-[11px] text-amber-400 underline font-bold">Get Free Key ↗</a>
+        </div>
+        <div class="flex gap-1.5">
+          <input id="apiKey" type="password" placeholder="Paste Pexels API key here..." class="flex-1 bg-black border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+          <button onclick="saveKey()" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-black font-bold text-xs">Save</button>
+        </div>
+      </div>
+
+      <!-- Search Bar -->
+      <div class="flex gap-1.5">
+        <input id="qInput" type="text" value="kinetic sand" placeholder="Search cooking, chopping, sand..." class="flex-1 bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white" />
+        <button onclick="searchPexels()" class="px-4 py-2 rounded-xl grad text-black font-bold text-xs">Search</button>
       </div>
 
       <div class="flex flex-wrap gap-1.5">
-        <button onclick="setHook('Wait till the last ring breaks... 😱')" class="chip text-[11px] px-2.5 py-1.5 rounded-lg">Wait till last ring 😱</button>
-        <button onclick="setHook('Can the ball escape in 15 sec? ⏱️')" class="chip text-[11px] px-2.5 py-1.5 rounded-lg">Escape in 15 sec? ⏱️</button>
-        <button onclick="setHook('99% log end tak nahi rukte 🔥')" class="chip text-[11px] px-2.5 py-1.5 rounded-lg">99% end tak nahi rukte 🔥</button>
-        <button onclick="setHook('Oddly Satisfying Sound ON 🔊')" class="chip text-[11px] px-2.5 py-1.5 rounded-lg">Satisfying Sound ON 🔊</button>
+        <button onclick="quickSearch('kinetic sand')" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-[11px]">Kinetic Sand</button>
+        <button onclick="quickSearch('cooking chopping')" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-[11px]">Cooking ASMR</button>
+        <button onclick="quickSearch('pressure washing')" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-[11px]">Cleaning</button>
+        <button onclick="quickSearch('slime satisfying')" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-[11px]">Slime</button>
       </div>
+
+      <div id="vidGrid" class="grid grid-cols-3 gap-2 max-h-60 overflow-y-auto"></div>
+      <p id="hdStatus" class="text-[11px] text-zinc-400 text-center">Phone se video upload karein ya Pexels par search karein.</p>
     </div>
   </main>
 
+  <video id="srcVid" crossorigin="anonymous" loop playsinline muted class="hidden"></video>
+
   <script>
-    const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
-    const W = 1080, H = 1920, CX = 540, CY = 1040;
-    const themes = {
-      neon: ["#ff2a85","#ff7b00","#ffd000","#00f59b","#00d9ff","#7b2cff","#ff4df0"],
-      gold: ["#fef08a","#fde047","#facc15","#eab308","#f59e0b","#d97706","#fbbf24"],
-      cyber: ["#ff007f","#ff2a9d","#d946ef","#a855f7","#6366f1","#38bdf8","#f43f5e"],
-      matrix: ["#bbf7d0","#86efac","#4ade80","#22c55e","#10b981","#14b8a6","#34d399"]
-    };
-    const notes = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.5, 1567.98];
+    const out = document.getElementById("out"), ctx = out.getContext("2d");
+    const W = 720, H = 1280;
+    const srcVid = document.getElementById("srcVid");
+    let mode = "3d", soundOn = true, isRec = false, lastBlob = null, lastExt = "webm";
+    let audioCtx = null, audioDest = null;
 
-    let audioCtx = null, audioDest = null, soundOn = true, noteIdx = 0;
-    let rings = [], parts = [], trail = [], ball = {}, flash = 0, escapedAll = false;
-    let isRecording = false, lastBlob = null, lastExt = "webm";
+    // Load saved Pexels key
+    document.getElementById("apiKey").value = localStorage.getItem("pexels_key") || "";
 
+    function saveKey() {
+      localStorage.setItem("pexels_key", document.getElementById("apiKey").value.trim());
+      alert("API Key save ho gayi! Ab aap search kar sakte hain.");
+    }
+
+    function switchTab(t) {
+      mode = t;
+      document.getElementById("t3d").className = t === "3d" ? "tab-on px-3 py-1 rounded-lg text-xs" : "tab-off px-3 py-1 rounded-lg text-xs";
+      document.getElementById("thd").className = t === "hd" ? "tab-on px-3 py-1 rounded-lg text-xs" : "tab-off px-3 py-1 rounded-lg text-xs";
+      document.getElementById("panel3d").classList.toggle("hidden", t !== "3d");
+      document.getElementById("panelhd").classList.toggle("hidden", t !== "hd");
+      if (t === "hd" && srcVid.src) srcVid.play().catch(()=>{});
+    }
+
+    // Audio Engine
     function initAudio() {
       if (!audioCtx) {
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         audioDest = audioCtx.createMediaStreamDestination();
-        // Keep audio stream alive for mobile MediaRecorder
-        const silent = audioCtx.createOscillator();
-        const sg = audioCtx.createGain();
-        sg.gain.value = 0.00001;
-        silent.connect(sg); sg.connect(audioDest); silent.start();
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        g.gain.value = 0.00001; o.connect(g); g.connect(audioDest); o.start();
       }
       if (audioCtx.state === "suspended") audioCtx.resume();
     }
 
-    function playTone(isBreak) {
-      if (!soundOn && !isRecording) return;
+    function playSquish(softPct) {
+      if (!soundOn && !isRec) return;
       initAudio();
       const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      const freq = isBreak ? notes[noteIdx % notes.length] * 1.5 : notes[noteIdx++ % notes.length];
-      osc.type = isBreak ? "triangle" : "sine";
-      osc.frequency.setValueAtTime(freq, now);
-      if (isBreak) osc.frequency.exponentialRampToValueAtTime(freq * 1.4, now + 0.16);
-      gain.gain.setValueAtTime(isBreak ? 0.28 : 0.2, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + (isBreak ? 0.26 : 0.16));
-      osc.connect(gain);
-      if (soundOn) gain.connect(audioCtx.destination);
-      gain.connect(audioDest);
-      osc.start(now); osc.stop(now + 0.28);
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "sine";
+      const base = 180 + (100 - softPct) * 2.2;
+      o.frequency.setValueAtTime(base, now);
+      o.frequency.exponentialRampToValueAtTime(base * 0.45, now + 0.14);
+      g.gain.setValueAtTime(0.22, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      o.connect(g);
+      if (soundOn) g.connect(audioCtx.destination);
+      g.connect(audioDest);
+      o.start(now); o.stop(now + 0.18);
     }
 
     function toggleSound() {
@@ -147,179 +193,178 @@
       document.getElementById("sndBtn").textContent = soundOn ? "🔊 Sound ON" : "🔇 Sound OFF";
     }
 
-    function setHook(txt) { document.getElementById("hookInput").value = txt; }
+    // THREE.JS 3D SOFT-BODY ENGINE
+    const glCanvas = document.createElement("canvas");
+    const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, preserveDrawingBuffer: true });
+    renderer.setSize(W, H);
+    renderer.shadowMap.enabled = true;
 
-    function resetSim(userTap) {
-      if (userTap) initAudio();
-      const pal = themes[document.getElementById("themeSel").value];
-      const mode = document.getElementById("modeSel").value;
-      rings = []; parts = []; trail = []; noteIdx = 0; flash = 0; escapedAll = false;
-      for (let i = 0; i < 7; i++) {
-        rings.push({
-          r: 170 + i * 48,
-          gap: Math.random() * Math.PI * 2,
-          gapSize: 0.72,
-          speed: (0.02 + i * 0.003) * (i % 2 === 0 ? 1 : -1) * (mode === "chaos" ? 1.4 : 1),
-          color: pal[i % pal.length],
-          alive: true
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0c0c12);
+    const camera = new THREE.PerspectiveCamera(42, W / H, 0.1, 100);
+    camera.position.set(0, 1.2, 6.2);
+
+    const amb = new THREE.AmbientLight(0xffffff, 0.55); scene.add(amb);
+    const dir = new THREE.DirectionalLight(0xfff5e0, 1.4);
+    dir.position.set(4, 8, 5); dir.castShadow = true; scene.add(dir);
+    const rim = new THREE.PointLight(0xec4899, 1.6, 20);
+    rim.position.set(-4, 2, 3); scene.add(rim);
+
+    // Glossy Floor
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(16, 16),
+      new THREE.MeshStandardMaterial({ color: 0x181820, roughness: 0.25, metalness: 0.3 })
+    );
+    floor.rotation.x = -Math.PI / 2; floor.position.y = -1.6; floor.receiveShadow = true;
+    scene.add(floor);
+
+    let mesh = null, t3d = 0, vy = 0, posY = 1.6, squish = 0, softness = 10;
+    const matColors = { gold: 0xf59e0b, pink: 0xec4899, cyan: 0x06b6d4, lime: 0x22c55e };
+
+    function buildMesh() {
+      if (mesh) scene.remove(mesh);
+      const s = document.getElementById("shapeSel").value;
+      const m = document.getElementById("matSel").value;
+      let geo;
+      if (s === "knot") geo = new THREE.TorusKnotGeometry(0.85, 0.28, 100, 16);
+      else if (s === "sphere") geo = new THREE.SphereGeometry(1.05, 48, 48);
+      else if (s === "torus") geo = new THREE.TorusGeometry(0.9, 0.35, 32, 64);
+      else geo = new THREE.BoxGeometry(1.5, 1.5, 1.5, 8, 8, 8);
+
+      const mat = new THREE.MeshStandardMaterial({
+        color: matColors[m], metalness: m === "gold" ? 0.85 : 0.35,
+        roughness: m === "gold" ? 0.15 : 0.18
+      });
+      mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      scene.add(mesh);
+      reset3D();
+    }
+
+    function reset3D() { posY = 1.8; vy = 0; squish = 0; t3d = 0; softness = 10; }
+    buildMesh();
+
+    function step3D() {
+      t3d += 0.016;
+      softness = Math.min(100, Math.round((t3d % 15) / 15 * 100));
+      vy -= 0.012;
+      posY += vy;
+      if (posY <= -0.55) {
+        posY = -0.55;
+        vy = 0.24;
+        squish = 0.25 + (softness / 100) * 0.45;
+        playSquish(softness);
+      }
+      squish *= 0.86;
+      if (mesh) {
+        mesh.position.y = posY - squish * 0.45;
+        mesh.rotation.y += 0.018;
+        mesh.rotation.x += 0.01;
+        mesh.scale.set(1 + squish * 0.75, Math.max(0.35, 1 - squish), 1 + squish * 0.75);
+      }
+      renderer.render(scene, camera);
+    }
+
+    // REAL HD HUB (PEXELS + LOCAL)
+    function loadLocalVid(e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      srcVid.src = URL.createObjectURL(f);
+      srcVid.play();
+      document.getElementById("hdStatus").textContent = "✅ Phone video loaded! Ab Render dabaye.";
+    }
+
+    function quickSearch(q) { document.getElementById("qInput").value = q; searchPexels(); }
+
+    async function searchPexels() {
+      const key = document.getElementById("apiKey").value.trim();
+      if (!key) { alert("Pehle upar 'Get Free Key' se apni free Pexels API key paste karke Save karein."); return; }
+      const q = document.getElementById("qInput").value.trim() || "satisfying";
+      const grid = document.getElementById("vidGrid"), st = document.getElementById("hdStatus");
+      st.textContent = "Searching HD videos..."; grid.innerHTML = "";
+      try {
+        const res = await fetch(`https://api.pexels.com/videos/search?query=${encodeURIComponent(q)}&per_page=9&orientation=portrait`, {
+          headers: { Authorization: key }
         });
-      }
-      ball = { x: CX + (Math.random() - 0.5) * 40, y: CY - 40, vx: (Math.random() > 0.5 ? 7 : -7), vy: -6, r: 22, color: "#ffffff" };
+        const data = await res.json();
+        if (!data.videos || !data.videos.length) { st.textContent = "Koi video nahi mila, doosra keyword try karein."; return; }
+        st.textContent = "Kisi bhi video par tap karein preview ke liye:";
+        data.videos.forEach(v => {
+          const hd = v.video_files.find(f => f.quality === "hd") || v.video_files[0];
+          const btn = document.createElement("button");
+          btn.className = "relative rounded-lg overflow-hidden border border-zinc-700 aspect-[9/16] bg-black";
+          btn.innerHTML = `<img src="${v.image}" class="w-full h-full object-cover" />`;
+          btn.onclick = () => {
+            srcVid.src = hd.link;
+            srcVid.play().catch(()=>{});
+            st.textContent = "✅ HD Video loaded! Render dabakar save karein.";
+          };
+          grid.appendChild(btn);
+        });
+      } catch (err) { st.textContent = "Error: API Key check karein."; }
     }
 
-    function spawnSparks(x, y, color, count) {
-      for (let i = 0; i < count; i++) {
-        const a = Math.random() * Math.PI * 2, sp = 3 + Math.random() * 10;
-        parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, color, sz: 4 + Math.random() * 6 });
-      }
-    }
-
-    function shatterRing(ring) {
-      for (let a = 0; a < Math.PI * 2; a += 0.18) {
-        const px = CX + Math.cos(a) * ring.r, py = CY + Math.sin(a) * ring.r;
-        parts.push({ x: px, y: py, vx: Math.cos(a) * (4 + Math.random() * 7), vy: Math.sin(a) * (4 + Math.random() * 7), life: 1, color: ring.color, sz: 7 });
-      }
-    }
-
-    function stepPhysics() {
-      const mode = document.getElementById("modeSel").value;
-      rings.forEach(r => { if (r.alive) r.gap += r.speed; });
-      const active = rings.find(r => r.alive);
-
-      for (let s = 0; s < 3; s++) {
-        ball.vy += (mode === "chaos" ? 0.38 : 0.28) / 3;
-        ball.x += ball.vx / 3; ball.y += ball.vy / 3;
-
-        if (active) {
-          const dx = ball.x - CX, dy = ball.y - CY, dist = Math.hypot(dx, dy);
-          if (dist + ball.r >= active.r) {
-            let diff = Math.atan2(dy, dx) - active.gap;
-            diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-            if (Math.abs(diff) < active.gapSize / 2) {
-              if (dist >= active.r + ball.r * 0.35) {
-                active.alive = false; flash = 0.35;
-                shatterRing(active); playTone(true);
-                if (!rings.some(r => r.alive)) escapedAll = true;
-              }
-            } else {
-              const nx = dx / dist, ny = dy / dist;
-              ball.x = CX + nx * (active.r - ball.r);
-              ball.y = CY + ny * (active.r - ball.r);
-              const dot = ball.vx * nx + ball.vy * ny;
-              if (dot > 0) {
-                ball.vx -= 2 * dot * nx; ball.vy -= 2 * dot * ny;
-                const boost = mode === "chaos" ? 1.04 : 1.015;
-                ball.vx *= boost; ball.vy *= boost;
-                const sp = Math.hypot(ball.vx, ball.vy);
-                const maxSp = mode === "chaos" ? 26 : 19;
-                if (sp > maxSp) { ball.vx = (ball.vx / sp) * maxSp; ball.vy = (ball.vy / sp) * maxSp; }
-                if (sp < 9) { ball.vx *= 1.15; ball.vy *= 1.15; }
-                if (mode === "grow" && ball.r < 38) ball.r += 0.6;
-                ball.color = active.color; flash = 0.14;
-                spawnSparks(ball.x + nx * ball.r, ball.y + ny * ball.r, active.color, 10);
-                playTone(false);
-              }
-            }
-          }
-        } else {
-          if (ball.x < ball.r || ball.x > W - ball.r) ball.vx *= -1;
-          if (ball.y < ball.r || ball.y > H - ball.r) ball.vy *= -1;
-        }
-      }
-
-      trail.push({ x: ball.x, y: ball.y, r: ball.r, c: ball.color });
-      if (trail.length > 18) trail.shift();
-      parts.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.15; p.life -= 0.025; });
-      parts = parts.filter(p => p.life > 0);
-      if (flash > 0) flash *= 0.88;
-    }
-
-    function draw(timeLeft) {
-      ctx.fillStyle = "#07070a";
+    // COMPOSITE DRAW (9:16 + HOOK TEXT)
+    function drawComposite(timeLeft) {
+      ctx.fillStyle = "#09090b";
       ctx.fillRect(0, 0, W, H);
 
-      if (flash > 0.01) {
-        const g = ctx.createRadialGradient(CX, CY, 40, CX, CY, 620);
-        g.addColorStop(0, `rgba(245,158,11,${flash})`);
-        g.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      if (mode === "3d") {
+        ctx.drawImage(glCanvas, 0, 0, W, H);
+        // Bottom Softness Bar
+        ctx.fillStyle = "rgba(0,0,0,0.55)";
+        ctx.fillRect(110, H - 180, 500, 64);
+        ctx.fillStyle = "#fbbf24";
+        ctx.font = "900 34px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`SOFTNESS: ${softness}%`, W / 2, H - 136);
+      } else if (srcVid.readyState >= 2) {
+        const vr = srcVid.videoWidth / srcVid.videoHeight, cr = W / H;
+        let dw = W, dh = H, dx = 0, dy = 0;
+        if (vr > cr) { dw = H * vr; dx = (W - dw) / 2; }
+        else { dh = W / vr; dy = (H - dh) / 2; }
+        ctx.drawImage(srcVid, dx, dy, dw, dh);
+      } else {
+        ctx.fillStyle = "#71717a"; ctx.font = "700 28px system-ui"; ctx.textAlign = "center";
+        ctx.fillText("Video select ya upload karein", W / 2, H / 2);
       }
 
-      // Top Hook Text
+      // Top Viral Hook
       const hook = document.getElementById("hookInput").value || "";
-      ctx.textAlign = "center";
-      ctx.font = "900 56px system-ui, sans-serif";
-      ctx.fillStyle = "#ffffff";
-      const words = hook.split(" ");
-      let line = "", y = 240;
-      words.forEach((w, i) => {
-        const test = line + w + " ";
-        if (ctx.measureText(test).width > 920 && i > 0) { ctx.fillText(line.trim(), CX, y); line = w + " "; y += 72; }
-        else line = test;
-      });
-      ctx.fillText(line.trim(), CX, y);
-
-      // Rings
-      rings.forEach(r => {
-        if (!r.alive) return;
-        ctx.save();
-        ctx.strokeStyle = r.color; ctx.lineWidth = 14; ctx.lineCap = "round";
-        ctx.shadowColor = r.color; ctx.shadowBlur = 22;
-        ctx.beginPath();
-        ctx.arc(CX, CY, r.r, r.gap + r.gapSize / 2, r.gap + Math.PI * 2 - r.gapSize / 2);
-        ctx.stroke();
-        ctx.restore();
-      });
-
-      // Trail
-      trail.forEach((t, i) => {
-        ctx.globalAlpha = (i / trail.length) * 0.45;
-        ctx.fillStyle = t.c;
-        ctx.beginPath(); ctx.arc(t.x, t.y, t.r * (i / trail.length), 0, Math.PI * 2); ctx.fill();
-      });
-      ctx.globalAlpha = 1;
-
-      // Ball
-      ctx.save();
-      ctx.fillStyle = "#ffffff"; ctx.shadowColor = ball.color; ctx.shadowBlur = 30;
-      ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-
-      // Particles
-      parts.forEach(p => {
-        ctx.globalAlpha = p.life; ctx.fillStyle = p.color;
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.sz, 0, Math.PI * 2); ctx.fill();
-      });
-      ctx.globalAlpha = 1;
-
-      // Bottom Counter
-      const broken = rings.filter(r => !r.alive).length;
-      ctx.font = "800 42px system-ui, sans-serif";
-      ctx.fillStyle = escapedAll ? "#34d399" : "#fbbf24";
-      ctx.fillText(escapedAll ? "🔥 ALL RINGS BROKEN! 🔥" : `RINGS BROKEN: ${broken} / ${rings.length}`, CX, H - 220);
+      if (hook) {
+        ctx.textAlign = "center"; ctx.font = "900 40px system-ui, sans-serif";
+        ctx.fillStyle = "rgba(0,0,0,0.55)";
+        ctx.fillRect(40, 90, W - 80, 120);
+        ctx.fillStyle = "#ffffff";
+        const words = hook.split(" ");
+        let line = "", y = 142;
+        words.forEach((w, i) => {
+          const test = line + w + " ";
+          if (ctx.measureText(test).width > W - 120 && i > 0) { ctx.fillText(line.trim(), W / 2, y); line = w + " "; y += 48; }
+          else line = test;
+        });
+        ctx.fillText(line.trim(), W / 2, y);
+      }
 
       if (timeLeft !== null) {
-        ctx.fillStyle = "rgba(255,255,255,0.2)";
-        ctx.fillRect(140, H - 150, 800, 14);
-        ctx.fillStyle = "#f59e0b";
-        ctx.fillRect(140, H - 150, 800 * timeLeft, 14);
+        ctx.fillStyle = "rgba(255,255,255,0.25)"; ctx.fillRect(80, H - 70, W - 160, 10);
+        ctx.fillStyle = "#f59e0b"; ctx.fillRect(80, H - 70, (W - 160) * timeLeft, 10);
       }
     }
 
     async function renderVideo() {
       initAudio();
-      const overlay = document.getElementById("overlay"), prog = document.getElementById("prog");
-      const ready = document.getElementById("readyBox"), dl = document.getElementById("dlLink");
-      const durSec = parseInt(document.getElementById("durSel").value, 10) || 15;
-      const totalMs = durSec * 1000;
-
-      isRecording = true; resetSim(false);
-      overlay.classList.remove("hidden"); ready.classList.add("hidden"); prog.textContent = "1%";
+      const ov = document.getElementById("overlay"), pr = document.getElementById("prog");
+      const rb = document.getElementById("readyBox"), dl = document.getElementById("dlLink");
+      const dur = parseInt(document.getElementById("durSel").value, 10) || 15;
+      const totalMs = dur * 1000;
+      isRec = true; if (mode === "3d") reset3D();
+      ov.classList.remove("hidden"); rb.classList.add("hidden"); pr.textContent = "1%";
 
       try {
-        const vStream = canvas.captureStream(30);
+        const vStream = out.captureStream(30);
         const tracks = [...vStream.getVideoTracks(), ...audioDest.stream.getAudioTracks()];
-        let stream = new MediaStream(tracks);
+        const stream = new MediaStream(tracks);
         const cands = [
           { m: "video/webm;codecs=vp8,opus", e: "webm" },
           { m: "video/webm;codecs=vp8", e: "webm" },
@@ -328,7 +373,6 @@
         ];
         let ch = cands.find(c => MediaRecorder.isTypeSupported(c.m));
         lastExt = ch ? ch.e : "webm";
-
         let rec;
         try { rec = new MediaRecorder(stream, ch ? { mimeType: ch.m, videoBitsPerSecond: 2500000 } : {}); }
         catch { rec = new MediaRecorder(vStream, { videoBitsPerSecond: 2500000 }); }
@@ -337,41 +381,44 @@
         rec.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
         rec.onstop = () => {
           lastBlob = new Blob(chunks, { type: rec.mimeType || "video/webm" });
-          const url = URL.createObjectURL(lastBlob), fn = `viral-physics-${durSec}s.${lastExt}`;
+          const url = URL.createObjectURL(lastBlob), fn = `viralshort-${mode}-${dur}s.${lastExt}`;
           dl.href = url; dl.download = fn;
           const a = document.createElement("a"); a.href = url; a.download = fn;
           document.body.appendChild(a); a.click(); document.body.removeChild(a);
-          overlay.classList.add("hidden"); ready.classList.remove("hidden"); isRecording = false;
+          ov.classList.add("hidden"); rb.classList.remove("hidden"); isRec = false;
         };
 
         rec.start(200);
         const t0 = performance.now();
         function recLoop(now) {
           const el = now - t0;
-          if (el >= totalMs) { prog.textContent = "100%"; rec.stop(); return; }
-          stepPhysics(); draw(1 - el / totalMs);
-          prog.textContent = `${Math.max(1, Math.round((el / totalMs) * 100))}%`;
+          if (el >= totalMs) { pr.textContent = "100%"; rec.stop(); return; }
+          if (mode === "3d") step3D();
+          drawComposite(1 - el / totalMs);
+          pr.textContent = `${Math.max(1, Math.round((el / totalMs) * 100))}%`;
           requestAnimationFrame(recLoop);
         }
         requestAnimationFrame(recLoop);
       } catch (err) {
-        overlay.classList.add("hidden"); isRecording = false;
+        ov.classList.add("hidden"); isRec = false;
         alert("Render Error: " + err.message);
       }
     }
 
     async function shareVid() {
       if (!lastBlob) return;
-      const f = new File([lastBlob], `viral-physics.${lastExt}`, { type: lastBlob.type });
-      if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: "ViralShort Physics" });
+      const f = new File([lastBlob], `viralshort.${lastExt}`, { type: lastBlob.type });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: "ViralShort Pro" });
       else document.getElementById("dlLink").click();
     }
 
     function loop() {
-      if (!isRecording) { stepPhysics(); draw(null); }
+      if (!isRec) {
+        if (mode === "3d") step3D();
+        drawComposite(null);
+      }
       requestAnimationFrame(loop);
     }
-    resetSim(false);
     requestAnimationFrame(loop);
   </script>
 </body>
