@@ -1,59 +1,465 @@
 <!DOCTYPE html>
-<html lang="en" class="dark"><head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>ViralShort Studio — 4K Faceless Video Engine</title>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ViralShort Studio — 1080p Video Engine</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;family=Montserrat:wght@700;800;900&amp;family=Playfair+Display:ital,wght@0,700;0,900;1,700&amp;display=swap" rel="stylesheet">
+  <style>
+    body { background: #0a0a0c; color: #f4f4f5; font-family: system-ui, -apple-system, sans-serif; }
+    .grad-btn { background: linear-gradient(90deg, #f59e0b, #f43f5e); }
+    .chip { background: #18181b; border: 1px solid #27272a; transition: all 0.15s; }
+    .chip:active { transform: scale(0.97); border-color: #f59e0b; }
+  </style>
+</head>
+<body class="min-h-screen pb-10">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-[#0f0f12]/95 backdrop-blur border-b border-zinc-800 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl grad-btn flex items-center justify-center shadow-lg">
+        <span class="text-black font-black text-base">▶</span>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-extrabold text-base tracking-tight">ViralShort <span class="text-amber-400">Studio</span></h1>
+          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">HD ENGINE</span>
+        </div>
+      </div>
+    </div>
+    <button onclick="toggleRules(true)" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-200">
+      Monetization Rules
+    </button>
+  </header>
+
+  <main class="max-w-md mx-auto px-4 pt-4 space-y-4">
+
+    <!-- 9:16 Video Preview -->
+    <div class="relative rounded-2xl overflow-hidden bg-black border border-zinc-800 shadow-2xl mx-auto" style="aspect-ratio: 9 / 16; max-height: 460px;">
+      <canvas id="previewCanvas" width="1080" height="1920" class="w-full h-full object-contain"></canvas>
+      <div id="renderOverlay" class="hidden absolute inset-0 bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center">
+        <div class="w-12 h-12 rounded-full border-4 border-amber-500 border-t-transparent animate-spin mb-3"></div>
+        <p class="font-bold text-white text-base">Rendering 1080p Video...</p>
+        <p id="renderProgress" class="text-amber-400 font-bold text-2xl mt-1">0%</p>
+        <p class="text-xs text-zinc-400 mt-2">Screen band mat karein (15 sec)</p>
+      </div>
+    </div>
+
+    <!-- Playback & Download Controls -->
+    <div class="bg-[#121216] border border-zinc-800 rounded-2xl p-3.5 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <button id="playPauseBtn" onclick="togglePlay()" class="px-4 py-2 rounded-xl bg-white text-black font-bold text-xs flex items-center gap-1.5">
+          ⏸ Pause
+        </button>
+        <div class="flex items-center gap-1.5">
+          <button onclick="selectSlide(0)" id="tab-0" class="slide-tab px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-black">Hook</button>
+          <button onclick="selectSlide(1)" id="tab-1" class="slide-tab px-2.5 py-1.5 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300">1</button>
+          <button onclick="selectSlide(2)" id="tab-2" class="slide-tab px-2.5 py-1.5 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300">2</button>
+          <button onclick="selectSlide(3)" id="tab-3" class="slide-tab px-2.5 py-1.5 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300">3</button>
+          <button onclick="selectSlide(4)" id="tab-4" class="slide-tab px-2.5 py-1.5 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300">End</button>
+        </div>
+      </div>
+
+      <button id="renderBtn" onclick="renderVideo()" class="w-full py-3.5 rounded-xl grad-btn text-black font-extrabold text-sm shadow-lg active:scale-[0.98] transition">
+        🎬 Render &amp; Save 1080p Video
+      </button>
+
+      <div id="downloadReadyBox" class="hidden bg-emerald-500/10 border border-emerald-500/40 rounded-xl p-3 space-y-2">
+        <p class="text-xs font-bold text-emerald-400 text-center">✅ Video Ready! Downloads folder check karein.</p>
+        <div class="grid grid-cols-2 gap-2">
+          <a id="manualDownloadLink" download="viralshort-1080p.webm" class="text-center py-2 rounded-lg bg-emerald-500 text-black font-bold text-xs">⬇ Save Again</a>
+          <button onclick="shareLastVideo()" class="py-2 rounded-lg bg-zinc-800 text-white font-bold text-xs border border-zinc-700">📤 Share</button>
+        </div>
+      </div>
+
+      <button onclick="downloadCurrentSlide()" class="w-full py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-200 font-bold text-xs active:scale-[0.98] transition">
+        🖼 Download Current Slide (HD PNG)
+      </button>
+    </div>
+
+    <!-- Topic & Script Engine -->
+    <div class="bg-[#121216] border border-zinc-800 rounded-2xl p-4 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-sm text-white">1. Viral Topic Engine</h2>
+        <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Viral Bank</span>
+      </div>
+
+      <div>
+        <label class="text-xs text-zinc-400 block mb-1">Viral Category / Niche</label>
+        <select id="nicheSelect" onchange="loadNicheScript()" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2.5 text-xs text-white outline-none">
+          <option value="psychology">🧠 Dark Psychology &amp; Human Behavior</option>
+          <option value="money">💰 Middle Class Money Traps</option>
+          <option value="trading">📈 Trading &amp; Risk Mindset</option>
+          <option value="construction">🏗️ Ghar Banate Waqt Mistakes</option>
+          <option value="respect">🔥 Self-Respect &amp; Focus Rules</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="text-xs text-zinc-400 block mb-1">Custom Topic (Optional)</label>
+        <input id="customTopic" type="text" placeholder="e.g. Why 99% stay broke, phone addiction..." class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2.5 text-xs text-white outline-none focus:border-amber-500" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="generateCustomScript()" class="py-2.5 rounded-xl bg-emerald-500 text-black font-extrabold text-xs">⚡ Generate Script</button>
+        <button onclick="shuffleScript()" class="py-2.5 rounded-xl bg-zinc-800 text-white font-bold text-xs border border-zinc-700">🎲 Viral Shuffle</button>
+      </div>
+
+      <div>
+        <p class="text-[11px] text-zinc-400 mb-2">🔥 Tap to auto-fill viral topics:</p>
+        <div class="flex flex-wrap gap-1.5">
+          <button onclick="quickTopic('Silent habits that destroy focus')" class="chip text-[11px] px-2.5 py-1.5 rounded-lg text-zinc-200">Silent habits that destroy focus</button>
+          <button onclick="quickTopic('Ghar banate waqt 3 mistakes')" class="chip text-[11px] px-2.5 py-1.5 rounded-lg text-zinc-200">Ghar banate waqt 3 mistakes</button>
+          <button onclick="quickTopic('Why 95% traders blow accounts')" class="chip text-[11px] px-2.5 py-1.5 rounded-lg text-zinc-200">Why 95% traders blow accounts</button>
+          <button onclick="quickTopic('Middle class money traps')" class="chip text-[11px] px-2.5 py-1.5 rounded-lg text-zinc-200">Middle class money traps</button>
+          <button onclick="quickTopic('3 rules of self-respect')" class="chip text-[11px] px-2.5 py-1.5 rounded-lg text-zinc-200">3 rules of self-respect</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit Current Slide Text -->
+    <div class="bg-[#121216] border border-zinc-800 rounded-2xl p-4 space-y-2.5">
+      <h2 class="font-bold text-sm text-white">2. Edit Active Slide Text</h2>
+      <input id="editTag" oninput="updateCurrentSlide()" type="text" placeholder="Slide Tag (e.g. HOOK)" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-amber-400 font-bold outline-none" />
+      <textarea id="editTitle" oninput="updateCurrentSlide()" rows="2" placeholder="Main Headline..." class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white outline-none"></textarea>
+      <textarea id="editSub" oninput="updateCurrentSlide()" rows="2" placeholder="Supporting Line..." class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-zinc-300 outline-none"></textarea>
+    </div>
+
+  </main>
+
+  <!-- Monetization Rules Modal -->
+  <div id="rulesModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+    <div class="bg-[#141418] border border-zinc-700 rounded-2xl max-w-sm w-full p-5 space-y-3">
+      <h3 class="font-extrabold text-base text-amber-400">Monetization &amp; Viral Rules</h3>
+      <ul class="text-xs text-zinc-300 space-y-2 list-disc pl-4">
+        <li><b>Original Voiceover:</b> Video download karne ke baad apni 15-sec voiceover add karein taaki YouTube/Instagram monetization 100% safe rahe.</li>
+        <li><b>First 2 Seconds Hook:</b> Pehli slide par curiosity wala sawal rakhein.</li>
+        <li><b>Daily Consistency:</b> Roz 1–2 crisp 9:16 Shorts upload karein.</li>
+      </ul>
+      <button onclick="toggleRules(false)" class="w-full py-2.5 rounded-xl bg-amber-500 text-black font-bold text-xs">Got It</button>
+    </div>
+  </div>
+
   <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            display: ['Montserrat', 'sans-serif'],
-            serif: ['Playfair Display', 'serif'],
-          }
+    const viralBank = {
+      psychology: [
+        { tag: "DARK PSYCHOLOGY", title: "3 Silent Habits That Destroy Your Focus", sub: "90% log roz yeh galti anjaane mein karte hain." },
+        { tag: "HABIT #1", title: "Subah Uthte Hi Phone Check Karna", sub: "Aapka brain din shuru hone se pehle hi dopamine drain kar deta hai." },
+        { tag: "HABIT #2", title: "Har Notification Par Reply Dena", sub: "Ek baar focus tootne par wapas aane mein 23 minute lagte hain." },
+        { tag: "HABIT #3", title: "Bina Goal Ke Kaam Shuru Karna", sub: "Clear target na ho toh dimaag sabse aasan distraction dhoondhta hai." },
+        { tag: "SAVE THIS", title: "Aaj Se 1 Rule Follow Karo", sub: "Subah ke pehle 60 minute phone airplane mode par rakho. Follow for more!" }
+      ],
+      money: [
+        { tag: "MONEY REALITY", title: "3 Middle Class Money Traps", sub: "Inki wajah se salary badhne par bhi savings zero rehti hai." },
+        { tag: "TRAP #1", title: "EMI Par Show-Off Kharidna", sub: "Mehenga phone ya bike aapki 2 saal ki future income kha jaati hai." },
+        { tag: "TRAP #2", title: "Sirf Savings Account Mein Paisa Rakhna", sub: "Inflation har saal aapke paise ki value 6–7% kam kar deta hai." },
+        { tag: "TRAP #3", title: "Single Income Source Par Depend Rehna", sub: "Ek hi income par bharosa rakhna aaj ke waqt ka sabse bada risk hai." },
+        { tag: "ACTION STEP", title: "Pehle Invest, Phir Spend", sub: "Har mahine income ka 20% alag karo. Video save kar lo!" }
+      ],
+      trading: [
+        { tag: "TRADING TRUTH", title: "Why 95% Traders Blow Their Accounts", sub: "Strategy nahi, yeh 3 galtiyan capital khatam karti hain." },
+        { tag: "MISTAKE #1", title: "Stop-Loss Hata Dena", sub: "Ek chhota loss accept na karna poore account ko wipe kar deta hai." },
+        { tag: "MISTAKE #2", title: "Revenge Trading Karna", sub: "Loss recover karne ke chakkar mein bada lot size lagana sabse bada trap hai." },
+        { tag: "MISTAKE #3", title: "Overtrading In Sideways Market", sub: "Har candle par entry lena discipline nahi, gambling hai." },
+        { tag: "PRO RULE", title: "Risk Max 1% Per Trade", sub: "Capital bachega tabhi profit banega. Save & Share!" }
+      ],
+      construction: [
+        { tag: "HOME BUILDING", title: "Ghar Banate Waqt 3 Badi Galtiyan", sub: "Yeh mistakes baad mein lakho ka nuksaan karwati hain." },
+        { tag: "MISTAKE #1", title: "Sahi Curing (Tarai) Na Karna", sub: "Concrete aur plaster ki kam se kam 10–14 din tarai zaroori hai." },
+        { tag: "MISTAKE #2", title: "Sasta Steel Ya Cement Chunn Lena", sub: "Structure mein bachaya gaya paisa 5 saal mein cracks ban kar nikalta hai." },
+        { tag: "MISTAKE #3", title: "Waterproofing Skip Kar Dena", sub: "Chhat aur bathroom mein waterproofing na ho toh seelan pakki hai." },
+        { tag: "SMART TIP", title: "Ghar Ek Baar Banta Hai", sub: "Material quality par kabhi compromise mat karo. Save this!" }
+      ],
+      respect: [
+        { tag: "SELF RESPECT", title: "3 Rules of Unbreakable Self-Respect", sub: "Log aapki value tabhi karenge jab aap yeh follow karenge." },
+        { tag: "RULE #1", title: "Har Waqt Available Mat Raho", sub: "Jo cheez asaani se milti hai, log uski kadar kam kar dete hain." },
+        { tag: "RULE #2", title: "Apne Plans Sabko Mat Batao", sub: "Kaam chupchaap karo, result khud shor machayega." },
+        { tag: "RULE #3", title: "Jahan Respect Na Ho, Wahan Mat Ruko", sub: "Apni peace aur dignity kisi bhi argument se badi hai." },
+        { tag: "REMEMBER", title: "Respect Yourself First", sub: "Is video ko save karo aur roz yaad rakho!" }
+      ]
+    };
+
+    let slides = JSON.parse(JSON.stringify(viralBank.psychology));
+    let currentSlide = 0;
+    let isPlaying = true;
+    let slideStartTime = performance.now();
+    const SLIDE_DURATION = 3000;
+    let lastVideoBlob = null;
+    let lastVideoExt = "webm";
+
+    const canvas = document.getElementById("previewCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function wrapText(context, text, x, y, maxWidth, lineHeight) {
+      const words = text.split(" ");
+      let line = "";
+      let lines = [];
+      for (let n = 0; n < words.length; n++) {
+        const testLine = line + words[n] + " ";
+        if (context.measureText(testLine).width > maxWidth && n > 0) {
+          lines.push(line.trim());
+          line = words[n] + " ";
+        } else {
+          line = testLine;
         }
       }
+      lines.push(line.trim());
+      lines.forEach((l, i) => context.fillText(l, x, y + i * lineHeight));
+      return lines.length * lineHeight;
     }
+
+    function drawFrame(slideIdx, progress) {
+      const s = slides[slideIdx];
+      const W = 1080, H = 1920;
+
+      // Dynamic dark gradient background
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      const palettes = [
+        ["#09090b", "#1c1208", "#09090b"],
+        ["#09090b", "#1b0d14", "#09090b"],
+        ["#09090b", "#0c1724", "#09090b"],
+        ["#09090b", "#181024", "#09090b"],
+        ["#09090b", "#0a1f16", "#09090b"]
+      ];
+      const pal = palettes[slideIdx % palettes.length];
+      grad.addColorStop(0, pal[0]);
+      grad.addColorStop(0.5, pal[1]);
+      grad.addColorStop(1, pal[2]);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle glowing orb
+      const orbY = 650 + Math.sin(progress * Math.PI * 2) * 35;
+      const radGrad = ctx.createRadialGradient(W / 2, orbY, 20, W / 2, orbY, 460);
+      radGrad.addColorStop(0, "rgba(245, 158, 11, 0.22)");
+      radGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = radGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Top 5-segment progress bar
+      const barY = 90, gap = 16, padX = 70;
+      const segW = (W - padX * 2 - gap * 4) / 5;
+      for (let i = 0; i < 5; i++) {
+        const bx = padX + i * (segW + gap);
+        ctx.fillStyle = "rgba(255,255,255,0.18)";
+        ctx.fillRect(bx, barY, segW, 10);
+        if (i < slideIdx) {
+          ctx.fillStyle = "#f59e0b";
+          ctx.fillRect(bx, barY, segW, 10);
+        } else if (i === slideIdx) {
+          ctx.fillStyle = "#f59e0b";
+          ctx.fillRect(bx, barY, segW * Math.min(1, progress), 10);
+        }
+      }
+
+      // Slide Tag Pill
+      ctx.font = "800 36px system-ui, sans-serif";
+      const tagText = (s.tag || "VIRAL").toUpperCase();
+      const tagW = ctx.measureText(tagText).width + 80;
+      const tagX = (W - tagW) / 2;
+      ctx.fillStyle = "rgba(245, 158, 11, 0.16)";
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(tagX, 560, tagW, 76, 38);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#fbbf24";
+      ctx.textAlign = "center";
+      ctx.fillText(tagText, W / 2, 610);
+
+      // Main Headline
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 84px system-ui, sans-serif";
+      const titleH = wrapText(ctx, s.title || "", W / 2, 760, 900, 104);
+
+      // Accent divider
+      const divY = 760 + titleH + 20;
+      ctx.fillStyle = "#f59e0b";
+      ctx.fillRect(W / 2 - 80, divY, 160, 10);
+
+      // Subtext
+      ctx.fillStyle = "#d4d4d8";
+      ctx.font = "600 48px system-ui, sans-serif";
+      wrapText(ctx, s.sub || "", W / 2, divY + 95, 860, 68);
+
+      // Bottom watermark / counter
+      ctx.fillStyle = "rgba(255,255,255,0.45)";
+      ctx.font = "700 32px system-ui, sans-serif";
+      ctx.fillText(`SLIDE ${slideIdx + 1} / 5`, W / 2, H - 120);
+    }
+
+    function syncEditor() {
+      document.getElementById("editTag").value = slides[currentSlide].tag;
+      document.getElementById("editTitle").value = slides[currentSlide].title;
+      document.getElementById("editSub").value = slides[currentSlide].sub;
+      document.querySelectorAll(".slide-tab").forEach((btn, idx) => {
+        btn.className = idx === currentSlide
+          ? "slide-tab px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-black"
+          : "slide-tab px-2.5 py-1.5 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300";
+      });
+    }
+
+    function selectSlide(idx) {
+      currentSlide = idx;
+      slideStartTime = performance.now();
+      syncEditor();
+      drawFrame(currentSlide, 0.5);
+    }
+
+    function updateCurrentSlide() {
+      slides[currentSlide].tag = document.getElementById("editTag").value;
+      slides[currentSlide].title = document.getElementById("editTitle").value;
+      slides[currentSlide].sub = document.getElementById("editSub").value;
+      drawFrame(currentSlide, 0.5);
+    }
+
+    function togglePlay() {
+      isPlaying = !isPlaying;
+      slideStartTime = performance.now();
+      document.getElementById("playPauseBtn").textContent = isPlaying ? "⏸ Pause" : "▶ Play";
+    }
+
+    function loadNicheScript() {
+      const key = document.getElementById("nicheSelect").value;
+      slides = JSON.parse(JSON.stringify(viralBank[key]));
+      selectSlide(0);
+    }
+
+    function quickTopic(topic) {
+      document.getElementById("customTopic").value = topic;
+      if (topic.includes("focus")) { document.getElementById("nicheSelect").value = "psychology"; loadNicheScript(); return; }
+      if (topic.includes("Ghar")) { document.getElementById("nicheSelect").value = "construction"; loadNicheScript(); return; }
+      if (topic.includes("traders")) { document.getElementById("nicheSelect").value = "trading"; loadNicheScript(); return; }
+      if (topic.includes("money")) { document.getElementById("nicheSelect").value = "money"; loadNicheScript(); return; }
+      if (topic.includes("self-respect")) { document.getElementById("nicheSelect").value = "respect"; loadNicheScript(); return; }
+      generateCustomScript();
+    }
+
+    function generateCustomScript() {
+      const topic = document.getElementById("customTopic").value.trim();
+      if (!topic) return shuffleScript();
+      slides = [
+        { tag: "MUST WATCH", title: topic, sub: "90% log is sach ko ignore kar dete hain." },
+        { tag: "POINT #1", title: "Sabse Badi Galti", sub: `${topic} ke baare mein bina soche decision lena.` },
+        { tag: "POINT #2", title: "Asli Solution Kya Hai?", sub: "Chhote aur consistent steps roz follow karna." },
+        { tag: "POINT #3", title: "Pro Secret", sub: "Jo log discipline rakhte hain, wahi top 5% mein aate hain." },
+        { tag: "SAVE & FOLLOW", title: "Aaj Se Shuru Karo!", sub: "Is video ko save karo aur dosto ko share karo." }
+      ];
+      selectSlide(0);
+    }
+
+    function shuffleScript() {
+      const keys = Object.keys(viralBank);
+      const nextKey = keys[Math.floor(Math.random() * keys.length)];
+       document.getElementById("nicheSelect").value = nextKey;
+      loadNicheScript();
+    }
+
+    function toggleRules(show) {
+      document.getElementById("rulesModal").classList.toggle("hidden", !show);
+    }
+
+    function downloadCurrentSlide() {
+      drawFrame(currentSlide, 1);
+      const a = document.createElement("a");
+      a.href = canvas.toDataURL("image/png");
+      a.download = `viralshort-slide-${currentSlide + 1}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    async function renderVideo() {
+      const overlay = document.getElementById("renderOverlay");
+      const progText = document.getElementById("renderProgress");
+      const readyBox = document.getElementById("downloadReadyBox");
+      const manualLink = document.getElementById("manualDownloadLink");
+      const wasPlaying = isPlaying;
+      isPlaying = false;
+      overlay.classList.remove("hidden");
+      readyBox.classList.add("hidden");
+
+      const stream = canvas.captureStream(30);
+      let mimeType = "video/webm;codecs=vp9";
+      lastVideoExt = "webm";
+      if (MediaRecorder.isTypeSupported("video/mp4")) {
+        mimeType = "video/mp4";
+        lastVideoExt = "mp4";
+      } else if (!MediaRecorder.isTypeSupported(mimeType)) {
+        mimeType = "video/webm";
+      }
+
+      const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 5000000 });
+      const chunks = [];
+      recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+
+      recorder.onstop = () => {
+        lastVideoBlob = new Blob(chunks, { type: mimeType });
+        const url = URL.createObjectURL(lastVideoBlob);
+        const filename = `viralshort-1080p.${lastVideoExt}`;
+        manualLink.href = url;
+        manualLink.download = filename;
+
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        overlay.classList.add("hidden");
+        readyBox.classList.remove("hidden");
+        isPlaying = wasPlaying;
+        slideStartTime = performance.now();
+      };
+
+      recorder.start();
+      const totalMs = slides.length * SLIDE_DURATION;
+      const start = performance.now();
+
+      function step(now) {
+        const elapsed = now - start;
+        if (elapsed >= totalMs) {
+          progText.textContent = "100%";
+          recorder.stop();
+          return;
+        }
+        const sIdx = Math.min(slides.length - 1, Math.floor(elapsed / SLIDE_DURATION));
+        const sProg = (elapsed % SLIDE_DURATION) / SLIDE_DURATION;
+        drawFrame(sIdx, sProg);
+        progText.textContent = `${Math.round((elapsed / totalMs) * 100)}%`;
+        requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
+    async function shareLastVideo() {
+      if (!lastVideoBlob) return;
+      const file = new File([lastVideoBlob], `viralshort-1080p.${lastVideoExt}`, { type: lastVideoBlob.type });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: "ViralShort Studio Video" });
+      } else {
+        document.getElementById("manualDownloadLink").click();
+      }
+    }
+
+    function animate(now) {
+      if (isPlaying && document.getElementById("renderOverlay").classList.contains("hidden")) {
+        const elapsed = now - slideStartTime;
+        if (elapsed >= SLIDE_DURATION) {
+          currentSlide = (currentSlide + 1) % slides.length;
+          slideStartTime = now;
+          syncEditor();
+        }
+        drawFrame(currentSlide, (now - slideStartTime) / SLIDE_DURATION);
+      }
+      requestAnimationFrame(animate);
+    }
+
+    syncEditor();
+    requestAnimationFrame(animate);
   </script>
-  <style>
-    * {
-      -webkit-tap-highlight-color: transparent;
-    }
-    body {
-      background-color: #09090b;
-      color: #f4f4f5;
-      font-family: 'Inter', sans-serif;
-      overflow-x: hidden;
-    }
-    /* Custom sleek scrollbar */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #121216;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #27272a;
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #3f3f46;
-    }
-    .phone-frame {
-      aspect-ratio: 9 / 16;
-      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08);
-    }
-    .glass-card {
-      background: rgba(24, 24, 27, 0.85);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-    }
-  </style>
-<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:Inter, sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.bottom-4{bottom:1rem}.left-1\/2{left:50%}.top-0{top:0px}.z-20{z-index:20}.z-40{z-index:40}.z-50{z-index:50}.order-1{order:1}.order-2{order:2}.mx-auto{margin-left:auto;margin-right:auto}.mb-1{margin-bottom:0.25rem}.mb-1\.5{margin-bottom:0.375rem}.mb-2{margin-bottom:0.5rem}.mb-3{margin-bottom:0.75rem}.mb-4{margin-bottom:1rem}.mt-0\.5{margin-top:0.125rem}.mt-3{margin-top:0.75rem}.mt-5{margin-top:1.25rem}.block{display:block}.flex{display:flex}.grid{display:grid}.hidden{display:none}.aspect-\[9\/16\]{aspect-ratio:9/16}.h-12{height:3rem}.h-2{height:0.5rem}.h-2\.5{height:0.625rem}.h-36{height:9rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-6{height:1.5rem}.h-8{height:2rem}.h-9{height:2.25rem}.h-full{height:100%}.max-h-\[85vh\]{max-height:85vh}.max-h-\[90vh\]{max-height:90vh}.max-h-\[92vh\]{max-height:92vh}.min-h-screen{min-height:100vh}.w-10{width:2.5rem}.w-12{width:3rem}.w-2{width:0.5rem}.w-2\.5{width:0.625rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-6{width:1.5rem}.w-8{width:2rem}.w-9{width:2.25rem}.w-full{width:100%}.max-w-2xl{max-width:42rem}.max-w-6xl{max-width:72rem}.max-w-\[240px\]{max-width:240px}.max-w-\[330px\]{max-width:330px}.max-w-\[92vw\]{max-width:92vw}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.-translate-x-1\/2{--tw-translate-x:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite}@keyframes spin{to{transform:rotate(360deg)}}.animate-spin{animation:spin 1s linear infinite}.cursor-pointer{cursor:pointer}.resize-none{resize:none}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-3\.5{gap:0.875rem}.gap-5{gap:1.25rem}.gap-6{gap:1.5rem}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-\[28px\]{border-radius:28px}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-4{border-width:4px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-dashed{border-style:dashed}.border-amber-500\/30{border-color:rgb(245 158 11 / 0.3)}.border-emerald-500\/20{border-color:rgb(16 185 129 / 0.2)}.border-rose-500\/30{border-color:rgb(244 63 94 / 0.3)}.border-rose-500\/40{border-color:rgb(244 63 94 / 0.4)}.border-zinc-600{--tw-border-opacity:1;border-color:rgb(82 82 91 / var(--tw-border-opacity, 1))}.border-zinc-700{--tw-border-opacity:1;border-color:rgb(63 63 70 / var(--tw-border-opacity, 1))}.border-zinc-700\/70{border-color:rgb(63 63 70 / 0.7)}.border-zinc-700\/80{border-color:rgb(63 63 70 / 0.8)}.border-zinc-800{--tw-border-opacity:1;border-color:rgb(39 39 42 / var(--tw-border-opacity, 1))}.border-zinc-800\/80{border-color:rgb(39 39 42 / 0.8)}.border-t-amber-400{--tw-border-opacity:1;border-top-color:rgb(251 191 36 / var(--tw-border-opacity, 1))}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36 / var(--tw-bg-opacity, 1))}.bg-amber-500{--tw-bg-opacity:1;background-color:rgb(245 158 11 / var(--tw-bg-opacity, 1))}.bg-amber-500\/15{background-color:rgb(245 158 11 / 0.15)}.bg-amber-500\/20{background-color:rgb(245 158 11 / 0.2)}.bg-black{--tw-bg-opacity:1;background-color:rgb(0 0 0 / var(--tw-bg-opacity, 1))}.bg-black\/80{background-color:rgb(0 0 0 / 0.8)}.bg-black\/90{background-color:rgb(0 0 0 / 0.9)}.bg-emerald-400{--tw-bg-opacity:1;background-color:rgb(52 211 153 / var(--tw-bg-opacity, 1))}.bg-emerald-500\/10{background-color:rgb(16 185 129 / 0.1)}.bg-purple-500{--tw-bg-opacity:1;background-color:rgb(168 85 247 / var(--tw-bg-opacity, 1))}.bg-rose-500{--tw-bg-opacity:1;background-color:rgb(244 63 94 / var(--tw-bg-opacity, 1))}.bg-rose-500\/10{background-color:rgb(244 63 94 / 0.1)}.bg-rose-500\/15{background-color:rgb(244 63 94 / 0.15)}.bg-rose-500\/20{background-color:rgb(244 63 94 / 0.2)}.bg-sky-400{--tw-bg-opacity:1;background-color:rgb(56 189 248 / var(--tw-bg-opacity, 1))}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-zinc-800{--tw-bg-opacity:1;background-color:rgb(39 39 42 / var(--tw-bg-opacity, 1))}.bg-zinc-800\/70{background-color:rgb(39 39 42 / 0.7)}.bg-zinc-800\/90{background-color:rgb(39 39 42 / 0.9)}.bg-zinc-900{--tw-bg-opacity:1;background-color:rgb(24 24 27 / var(--tw-bg-opacity, 1))}.bg-zinc-900\/90{background-color:rgb(24 24 27 / 0.9)}.bg-zinc-900\/95{background-color:rgb(24 24 27 / 0.95)}.bg-gradient-to-r{background-image:linear-gradient(to right, var(--tw-gradient-stops))}.bg-gradient-to-tr{background-image:linear-gradient(to top right, var(--tw-gradient-stops))}.from-amber-400{--tw-gradient-from:#fbbf24 var(--tw-gradient-from-position);--tw-gradient-to:rgb(251 191 36 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-amber-500{--tw-gradient-from:#f59e0b var(--tw-gradient-from-position);--tw-gradient-to:rgb(245 158 11 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-emerald-400{--tw-gradient-from:#34d399 var(--tw-gradient-from-position);--tw-gradient-to:rgb(52 211 153 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-emerald-500{--tw-gradient-from:#10b981 var(--tw-gradient-from-position);--tw-gradient-to:rgb(16 185 129 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.via-orange-500{--tw-gradient-to:rgb(249 115 22 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #f97316 var(--tw-gradient-via-position), var(--tw-gradient-to)}.to-orange-500{--tw-gradient-to:#f97316 var(--tw-gradient-to-position)}.to-rose-500{--tw-gradient-to:#f43f5e var(--tw-gradient-to-position)}.to-teal-500{--tw-gradient-to:#14b8a6 var(--tw-gradient-to-position)}.object-cover{object-fit:cover}.p-1{padding:0.25rem}.p-2{padding:0.5rem}.p-3{padding:0.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.py-4{padding-top:1rem;padding-bottom:1rem}.pb-1{padding-bottom:0.25rem}.pt-1{padding-top:0.25rem}.pt-3{padding-top:0.75rem}.text-center{text-align:center}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-\[9px\]{font-size:9px}.text-base{font-size:1rem;line-height:1.5rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-0.025em}.tracking-wider{letter-spacing:0.05em}.text-amber-400{--tw-text-opacity:1;color:rgb(251 191 36 / var(--tw-text-opacity, 1))}.text-black{--tw-text-opacity:1;color:rgb(0 0 0 / var(--tw-text-opacity, 1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153 / var(--tw-text-opacity, 1))}.text-rose-300{--tw-text-opacity:1;color:rgb(253 164 175 / var(--tw-text-opacity, 1))}.text-rose-400{--tw-text-opacity:1;color:rgb(251 113 133 / var(--tw-text-opacity, 1))}.text-rose-400\/90{color:rgb(251 113 133 / 0.9)}.text-sky-400{--tw-text-opacity:1;color:rgb(56 189 248 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-zinc-100{--tw-text-opacity:1;color:rgb(244 244 245 / var(--tw-text-opacity, 1))}.text-zinc-200{--tw-text-opacity:1;color:rgb(228 228 231 / var(--tw-text-opacity, 1))}.text-zinc-300{--tw-text-opacity:1;color:rgb(212 212 216 / var(--tw-text-opacity, 1))}.text-zinc-400{--tw-text-opacity:1;color:rgb(161 161 170 / var(--tw-text-opacity, 1))}.text-zinc-500{--tw-text-opacity:1;color:rgb(113 113 122 / var(--tw-text-opacity, 1))}.placeholder-zinc-500::placeholder{--tw-placeholder-opacity:1;color:rgb(113 113 122 / var(--tw-placeholder-opacity, 1))}.accent-amber-500{accent-color:#f59e0b}.opacity-75{opacity:0.75}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-amber-500\/20{--tw-shadow-color:rgb(245 158 11 / 0.2);--tw-shadow:var(--tw-shadow-colored)}.shadow-emerald-500\/20{--tw-shadow-color:rgb(16 185 129 / 0.2);--tw-shadow:var(--tw-shadow-colored)}.shadow-emerald-500\/25{--tw-shadow-color:rgb(16 185 129 / 0.25);--tw-shadow:var(--tw-shadow-colored)}.shadow-orange-500\/25{--tw-shadow-color:rgb(249 115 22 / 0.25);--tw-shadow:var(--tw-shadow-colored)}.ring-2{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.ring-white{--tw-ring-opacity:1;--tw-ring-color:rgb(255 255 255 / var(--tw-ring-opacity, 1))}.backdrop-blur-md{--tw-backdrop-blur:blur(12px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-150{transition-duration:150ms}.selection\:bg-amber-500 *::selection{--tw-bg-opacity:1;background-color:rgb(245 158 11 / var(--tw-bg-opacity, 1))}.selection\:text-black *::selection{--tw-text-opacity:1;color:rgb(0 0 0 / var(--tw-text-opacity, 1))}.selection\:bg-amber-500::selection{--tw-bg-opacity:1;background-color:rgb(245 158 11 / var(--tw-bg-opacity,
+</body>
+</html>
