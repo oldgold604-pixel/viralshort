@@ -3,471 +3,376 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ViralShort Studio — 1080p Video Engine</title>
+  <title>ViralShort Physics Studio — 1080p Engine</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    body { background: #0a0a0c; color: #f4f4f5; font-family: system-ui, -apple-system, sans-serif; }
-    .grad-btn { background: linear-gradient(90deg, #f59e0b, #f43f5e); }
-    .chip { background: #18181b; border: 1px solid #27272a; transition: all 0.15s; }
-    .chip:active { transform: scale(0.97); border-color: #f59e0b; }
+    body { background: #09090b; color: #f4f4f5; font-family: system-ui, sans-serif; }
+    .grad { background: linear-gradient(90deg, #f59e0b, #ec4899); }
+    .chip { background: #18181b; border: 1px solid #27272a; }
+    .chip:active { border-color: #f59e0b; transform: scale(0.97); }
   </style>
 </head>
 <body class="min-h-screen pb-10">
-
-  <!-- Header -->
-  <header class="sticky top-0 z-30 bg-[#0f0f12]/95 backdrop-blur border-b border-zinc-800 px-4 py-3 flex items-center justify-between">
-    <div class="flex items-center gap-2.5">
-      <div class="w-9 h-9 rounded-xl grad-btn flex items-center justify-center shadow-lg">
-        <span class="text-black font-black text-base">▶</span>
-      </div>
-      <div>
-        <div class="flex items-center gap-2">
-          <h1 class="font-extrabold text-base tracking-tight">ViralShort <span class="text-amber-400">Studio</span></h1>
-          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">HD ENGINE</span>
-        </div>
-      </div>
+  <header class="sticky top-0 z-30 bg-[#0d0d11]/95 backdrop-blur border-b border-zinc-800 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-lg grad flex items-center justify-center text-black font-black">▶</div>
+      <h1 class="font-extrabold text-base">ViralShort <span class="text-amber-400">Physics</span></h1>
     </div>
-    <button onclick="toggleRules(true)" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-200">
-      Monetization Rules
-    </button>
+    <span class="text-[10px] font-bold px-2 py-1 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">AUTO + SOUND</span>
   </header>
 
   <main class="max-w-md mx-auto px-4 pt-4 space-y-4">
-
-    <!-- 9:16 Video Preview -->
-    <div class="relative rounded-2xl overflow-hidden bg-black border border-zinc-800 shadow-2xl mx-auto" style="aspect-ratio: 9 / 16; max-height: 460px;">
-      <canvas id="previewCanvas" width="1080" height="1920" class="w-full h-full object-contain"></canvas>
-      <div id="renderOverlay" class="hidden absolute inset-0 bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center">
+    <!-- 9:16 Live Preview -->
+    <div class="relative rounded-2xl overflow-hidden bg-black border border-zinc-800 shadow-2xl mx-auto" style="aspect-ratio: 9/16; max-height: 460px;">
+      <canvas id="c" width="1080" height="1920" class="w-full h-full object-contain"></canvas>
+      <div id="overlay" class="hidden absolute inset-0 bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6">
         <div class="w-12 h-12 rounded-full border-4 border-amber-500 border-t-transparent animate-spin mb-3"></div>
-        <p class="font-bold text-white text-base">Rendering 1080p Video...</p>
-        <p id="renderProgress" class="text-amber-400 font-bold text-2xl mt-1">0%</p>
-        <p class="text-xs text-zinc-400 mt-2">Screen band mat karein (15 sec)</p>
+        <p class="font-bold text-white">Rendering 1080p + Sound...</p>
+        <p id="prog" class="text-amber-400 font-black text-3xl mt-1">0%</p>
+        <p class="text-xs text-zinc-400 mt-2">Screen band mat karein</p>
       </div>
     </div>
 
-    <!-- Playback & Download Controls -->
+    <!-- Main Controls -->
     <div class="bg-[#121216] border border-zinc-800 rounded-2xl p-3.5 space-y-3">
-      <div class="flex items-center justify-between gap-2">
-        <button id="playPauseBtn" onclick="togglePlay()" class="px-4 py-2 rounded-xl bg-white text-black font-bold text-xs flex items-center gap-1.5">
-          ⏸ Pause
-        </button>
-        <div class="flex items-center gap-1.5">
-          <button onclick="selectSlide(0)" id="tab-0" class="slide-tab px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-black">Hook</button>
-          <button onclick="selectSlide(1)" id="tab-1" class="slide-tab px-2.5 py-1.5 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300">1</button>
-          <button onclick="selectSlide(2)" id="tab-2" class="slide-tab px-2.5 py-1.5 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300">2</button>
-          <button onclick="selectSlide(3)" id="tab-3" class="slide-tab px-2.5 py-1.5 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300">3</button>
-          <button onclick="selectSlide(4)" id="tab-4" class="slide-tab px-2.5 py-1.5 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300">End</button>
-        </div>
-      </div>
-
-      <button id="renderBtn" onclick="renderVideo()" class="w-full py-3.5 rounded-xl grad-btn text-black font-extrabold text-sm shadow-lg active:scale-[0.98] transition">
-        🎬 Render &amp; Save 1080p Video
-      </button>
-
-      <div id="downloadReadyBox" class="hidden bg-emerald-500/10 border border-emerald-500/40 rounded-xl p-3 space-y-2">
-        <p class="text-xs font-bold text-emerald-400 text-center">✅ Video Ready! Downloads folder check karein.</p>
-        <div class="grid grid-cols-2 gap-2">
-          <a id="manualDownloadLink" download="viralshort-1080p.webm" class="text-center py-2 rounded-lg bg-emerald-500 text-black font-bold text-xs">⬇ Save Again</a>
-          <button onclick="shareLastVideo()" class="py-2 rounded-lg bg-zinc-800 text-white font-bold text-xs border border-zinc-700">📤 Share</button>
-        </div>
-      </div>
-
-      <button onclick="downloadCurrentSlide()" class="w-full py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-200 font-bold text-xs active:scale-[0.98] transition">
-        🖼 Download Current Slide (HD PNG)
-      </button>
-    </div>
-
-    <!-- Topic & Script Engine -->
-    <div class="bg-[#121216] border border-zinc-800 rounded-2xl p-4 space-y-3.5">
-      <div class="flex items-center justify-between">
-        <h2 class="font-bold text-sm text-white">1. Viral Topic Engine</h2>
-        <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Viral Bank</span>
-      </div>
-
-      <div>
-        <label class="text-xs text-zinc-400 block mb-1">Viral Category / Niche</label>
-        <select id="nicheSelect" onchange="loadNicheScript()" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2.5 text-xs text-white outline-none">
-          <option value="psychology">🧠 Dark Psychology &amp; Human Behavior</option>
-          <option value="money">💰 Middle Class Money Traps</option>
-          <option value="trading">📈 Trading &amp; Risk Mindset</option>
-          <option value="construction">🏗️ Ghar Banate Waqt Mistakes</option>
-          <option value="respect">🔥 Self-Respect &amp; Focus Rules</option>
+      <div class="grid grid-cols-3 gap-2">
+        <button onclick="resetSim(true)" class="py-2 rounded-xl bg-white text-black font-bold text-xs">🔄 Restart</button>
+        <button id="sndBtn" onclick="toggleSound()" class="py-2 rounded-xl bg-zinc-800 text-amber-400 font-bold text-xs border border-zinc-700">🔊 Sound ON</button>
+        <select id="durSel" class="bg-zinc-800 text-white font-bold text-xs rounded-xl px-2 border border-zinc-700 outline-none">
+          <option value="15">⏱ 15 Sec</option>
+          <option value="20">⏱ 20 Sec</option>
+          <option value="30">⏱ 30 Sec</option>
         </select>
       </div>
 
-      <div>
-        <label class="text-xs text-zinc-400 block mb-1">Custom Topic (Optional)</label>
-        <input id="customTopic" type="text" placeholder="e.g. Why 99% stay broke, phone addiction..." class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2.5 text-xs text-white outline-none focus:border-amber-500" />
-      </div>
+      <button onclick="renderVideo()" class="w-full py-3.5 rounded-xl grad text-black font-extrabold text-sm shadow-lg active:scale-[0.98] transition">
+        🎬 Render &amp; Save 1080p Video (With Sound)
+      </button>
 
-      <div class="grid grid-cols-2 gap-2">
-        <button onclick="generateCustomScript()" class="py-2.5 rounded-xl bg-emerald-500 text-black font-extrabold text-xs">⚡ Generate Script</button>
-        <button onclick="shuffleScript()" class="py-2.5 rounded-xl bg-zinc-800 text-white font-bold text-xs border border-zinc-700">🎲 Viral Shuffle</button>
-      </div>
-
-      <div>
-        <p class="text-[11px] text-zinc-400 mb-2">🔥 Tap to auto-fill viral topics:</p>
-        <div class="flex flex-wrap gap-1.5">
-          <button onclick="quickTopic('Silent habits that destroy focus')" class="chip text-[11px] px-2.5 py-1.5 rounded-lg text-zinc-200">Silent habits that destroy focus</button>
-          <button onclick="quickTopic('Ghar banate waqt 3 mistakes')" class="chip text-[11px] px-2.5 py-1.5 rounded-lg text-zinc-200">Ghar banate waqt 3 mistakes</button>
-          <button onclick="quickTopic('Why 95% traders blow accounts')" class="chip text-[11px] px-2.5 py-1.5 rounded-lg text-zinc-200">Why 95% traders blow accounts</button>
-          <button onclick="quickTopic('Middle class money traps')" class="chip text-[11px] px-2.5 py-1.5 rounded-lg text-zinc-200">Middle class money traps</button>
-          <button onclick="quickTopic('3 rules of self-respect')" class="chip text-[11px] px-2.5 py-1.5 rounded-lg text-zinc-200">3 rules of self-respect</button>
+      <div id="readyBox" class="hidden bg-emerald-500/10 border border-emerald-500/40 rounded-xl p-3 space-y-2">
+        <p class="text-xs font-bold text-emerald-400 text-center">✅ Video Ready! Downloads check karein.</p>
+        <div class="grid grid-cols-2 gap-2">
+          <a id="dlLink" download="viral-physics-1080p.webm" class="text-center py-2 rounded-lg bg-emerald-500 text-black font-bold text-xs">⬇ Save Again</a>
+          <button onclick="shareVid()" class="py-2 rounded-lg bg-zinc-800 text-white font-bold text-xs border border-zinc-700">📤 Share</button>
         </div>
       </div>
     </div>
 
-    <!-- Edit Current Slide Text -->
-    <div class="bg-[#121216] border border-zinc-800 rounded-2xl p-4 space-y-2.5">
-      <h2 class="font-bold text-sm text-white">2. Edit Active Slide Text</h2>
-      <input id="editTag" oninput="updateCurrentSlide()" type="text" placeholder="Slide Tag (e.g. HOOK)" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-amber-400 font-bold outline-none" />
-      <textarea id="editTitle" oninput="updateCurrentSlide()" rows="2" placeholder="Main Headline..." class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white outline-none"></textarea>
-      <textarea id="editSub" oninput="updateCurrentSlide()" rows="2" placeholder="Supporting Line..." class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-zinc-300 outline-none"></textarea>
-    </div>
+    <!-- Style & Hook Settings -->
+    <div class="bg-[#121216] border border-zinc-800 rounded-2xl p-4 space-y-3">
+      <h2 class="font-bold text-sm text-white">Customize Viral Video</h2>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-[11px] text-zinc-400 block mb-1">Visual Theme</label>
+          <select id="themeSel" onchange="resetSim(false)" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-2.5 py-2 text-xs text-white">
+            <option value="neon">🌈 Neon Rainbow</option>
+            <option value="gold">✨ Luxury Gold</option>
+            <option value="cyber">💖 Cyber Pink</option>
+            <option value="matrix">💚 Matrix Green</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-[11px] text-zinc-400 block mb-1">Physics Mode</label>
+          <select id="modeSel" onchange="resetSim(false)" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-2.5 py-2 text-xs text-white">
+            <option value="escape">🔥 Ring Escape</option>
+            <option value="grow">🎈 Growing Ball</option>
+            <option value="chaos">⚡ Speed Chaos</option>
+          </select>
+        </div>
+      </div>
 
+      <div>
+        <label class="text-[11px] text-zinc-400 block mb-1">Top Viral Hook Text</label>
+        <input id="hookInput" type="text" value="Wait till the last ring breaks... 😱" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-amber-500" />
+      </div>
+
+      <div class="flex flex-wrap gap-1.5">
+        <button onclick="setHook('Wait till the last ring breaks... 😱')" class="chip text-[11px] px-2.5 py-1.5 rounded-lg">Wait till last ring 😱</button>
+        <button onclick="setHook('Can the ball escape in 15 sec? ⏱️')" class="chip text-[11px] px-2.5 py-1.5 rounded-lg">Escape in 15 sec? ⏱️</button>
+        <button onclick="setHook('99% log end tak nahi rukte 🔥')" class="chip text-[11px] px-2.5 py-1.5 rounded-lg">99% end tak nahi rukte 🔥</button>
+        <button onclick="setHook('Oddly Satisfying Sound ON 🔊')" class="chip text-[11px] px-2.5 py-1.5 rounded-lg">Satisfying Sound ON 🔊</button>
+      </div>
+    </div>
   </main>
 
-  <!-- Monetization Rules Modal -->
-  <div id="rulesModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-    <div class="bg-[#141418] border border-zinc-700 rounded-2xl max-w-sm w-full p-5 space-y-3">
-      <h3 class="font-extrabold text-base text-amber-400">Monetization &amp; Viral Rules</h3>
-      <ul class="text-xs text-zinc-300 space-y-2 list-disc pl-4">
-        <li><b>Original Voiceover:</b> Video download karne ke baad apni 15-sec voiceover add karein taaki YouTube/Instagram monetization 100% safe rahe.</li>
-        <li><b>First 2 Seconds Hook:</b> Pehli slide par curiosity wala sawal rakhein.</li>
-        <li><b>Daily Consistency:</b> Roz 1–2 crisp 9:16 Shorts upload karein.</li>
-      </ul>
-      <button onclick="toggleRules(false)" class="w-full py-2.5 rounded-xl bg-amber-500 text-black font-bold text-xs">Got It</button>
-    </div>
-  </div>
-
   <script>
-    const viralBank = {
-      psychology: [
-        { tag: "DARK PSYCHOLOGY", title: "3 Silent Habits That Destroy Your Focus", sub: "90% log roz yeh galti anjaane mein karte hain." },
-        { tag: "HABIT #1", title: "Subah Uthte Hi Phone Check Karna", sub: "Aapka brain din shuru hone se pehle hi dopamine drain kar deta hai." },
-        { tag: "HABIT #2", title: "Har Notification Par Reply Dena", sub: "Ek baar focus tootne par wapas aane mein 23 minute lagte hain." },
-        { tag: "HABIT #3", title: "Bina Goal Ke Kaam Shuru Karna", sub: "Clear target na ho toh dimaag sabse aasan distraction dhoondhta hai." },
-        { tag: "SAVE THIS", title: "Aaj Se 1 Rule Follow Karo", sub: "Subah ke pehle 60 minute phone airplane mode par rakho. Follow for more!" }
-      ],
-      money: [
-        { tag: "MONEY REALITY", title: "3 Middle Class Money Traps", sub: "Inki wajah se salary badhne par bhi savings zero rehti hai." },
-        { tag: "TRAP #1", title: "EMI Par Show-Off Kharidna", sub: "Mehenga phone ya bike aapki 2 saal ki future income kha jaati hai." },
-        { tag: "TRAP #2", title: "Sirf Savings Account Mein Paisa Rakhna", sub: "Inflation har saal aapke paise ki value 6–7% kam kar deta hai." },
-        { tag: "TRAP #3", title: "Single Income Source Par Depend Rehna", sub: "Ek hi income par bharosa rakhna aaj ke waqt ka sabse bada risk hai." },
-        { tag: "ACTION STEP", title: "Pehle Invest, Phir Spend", sub: "Har mahine income ka 20% alag karo. Video save kar lo!" }
-      ],
-      trading: [
-        { tag: "TRADING TRUTH", title: "Why 95% Traders Blow Their Accounts", sub: "Strategy nahi, yeh 3 galtiyan capital khatam karti hain." },
-        { tag: "MISTAKE #1", title: "Stop-Loss Hata Dena", sub: "Ek chhota loss accept na karna poore account ko wipe kar deta hai." },
-        { tag: "MISTAKE #2", title: "Revenge Trading Karna", sub: "Loss recover karne ke chakkar mein bada lot size lagana sabse bada trap hai." },
-        { tag: "MISTAKE #3", title: "Overtrading In Sideways Market", sub: "Har candle par entry lena discipline nahi, gambling hai." },
-        { tag: "PRO RULE", title: "Risk Max 1% Per Trade", sub: "Capital bachega tabhi profit banega. Save & Share!" }
-      ],
-      construction: [
-        { tag: "HOME BUILDING", title: "Ghar Banate Waqt 3 Badi Galtiyan", sub: "Yeh mistakes baad mein lakho ka nuksaan karwati hain." },
-        { tag: "MISTAKE #1", title: "Sahi Curing (Tarai) Na Karna", sub: "Concrete aur plaster ki kam se kam 10–14 din tarai zaroori hai." },
-        { tag: "MISTAKE #2", title: "Sasta Steel Ya Cement Chunn Lena", sub: "Structure mein bachaya gaya paisa 5 saal mein cracks ban kar nikalta hai." },
-        { tag: "MISTAKE #3", title: "Waterproofing Skip Kar Dena", sub: "Chhat aur bathroom mein waterproofing na ho toh seelan pakki hai." },
-        { tag: "SMART TIP", title: "Ghar Ek Baar Banta Hai", sub: "Material quality par kabhi compromise mat karo. Save this!" }
-      ],
-      respect: [
-        { tag: "SELF RESPECT", title: "3 Rules of Unbreakable Self-Respect", sub: "Log aapki value tabhi karenge jab aap yeh follow karenge." },
-        { tag: "RULE #1", title: "Har Waqt Available Mat Raho", sub: "Jo cheez asaani se milti hai, log uski kadar kam kar dete hain." },
-        { tag: "RULE #2", title: "Apne Plans Sabko Mat Batao", sub: "Kaam chupchaap karo, result khud shor machayega." },
-        { tag: "RULE #3", title: "Jahan Respect Na Ho, Wahan Mat Ruko", sub: "Apni peace aur dignity kisi bhi argument se badi hai." },
-        { tag: "REMEMBER", title: "Respect Yourself First", sub: "Is video ko save karo aur roz yaad rakho!" }
-      ]
+    const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
+    const W = 1080, H = 1920, CX = 540, CY = 1040;
+    const themes = {
+      neon: ["#ff2a85","#ff7b00","#ffd000","#00f59b","#00d9ff","#7b2cff","#ff4df0"],
+      gold: ["#fef08a","#fde047","#facc15","#eab308","#f59e0b","#d97706","#fbbf24"],
+      cyber: ["#ff007f","#ff2a9d","#d946ef","#a855f7","#6366f1","#38bdf8","#f43f5e"],
+      matrix: ["#bbf7d0","#86efac","#4ade80","#22c55e","#10b981","#14b8a6","#34d399"]
     };
+    const notes = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.5, 1567.98];
 
-    let slides = JSON.parse(JSON.stringify(viralBank.psychology));
-    let currentSlide = 0;
-    let isPlaying = true;
-    let slideStartTime = performance.now();
-    const SLIDE_DURATION = 3000;
-    let lastVideoBlob = null;
-    let lastVideoExt = "webm";
+    let audioCtx = null, audioDest = null, soundOn = true, noteIdx = 0;
+    let rings = [], parts = [], trail = [], ball = {}, flash = 0, escapedAll = false;
+    let isRecording = false, lastBlob = null, lastExt = "webm";
 
-    const canvas = document.getElementById("previewCanvas");
-    const ctx = canvas.getContext("2d");
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        audioDest = audioCtx.createMediaStreamDestination();
+        // Keep audio stream alive for mobile MediaRecorder
+        const silent = audioCtx.createOscillator();
+        const sg = audioCtx.createGain();
+        sg.gain.value = 0.00001;
+        silent.connect(sg); sg.connect(audioDest); silent.start();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    }
 
-    function wrapText(context, text, x, y, maxWidth, lineHeight) {
-      const words = text.split(" ");
-      let line = "";
-      let lines = [];
-      for (let n = 0; n < words.length; n++) {
-        const testLine = line + words[n] + " ";
-        if (context.measureText(testLine).width > maxWidth && n > 0) {
-          lines.push(line.trim());
-          line = words[n] + " ";
+    function playTone(isBreak) {
+      if (!soundOn && !isRecording) return;
+      initAudio();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      const freq = isBreak ? notes[noteIdx % notes.length] * 1.5 : notes[noteIdx++ % notes.length];
+      osc.type = isBreak ? "triangle" : "sine";
+      osc.frequency.setValueAtTime(freq, now);
+      if (isBreak) osc.frequency.exponentialRampToValueAtTime(freq * 1.4, now + 0.16);
+      gain.gain.setValueAtTime(isBreak ? 0.28 : 0.2, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + (isBreak ? 0.26 : 0.16));
+      osc.connect(gain);
+      if (soundOn) gain.connect(audioCtx.destination);
+      gain.connect(audioDest);
+      osc.start(now); osc.stop(now + 0.28);
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      if (soundOn) initAudio();
+      document.getElementById("sndBtn").textContent = soundOn ? "🔊 Sound ON" : "🔇 Sound OFF";
+    }
+
+    function setHook(txt) { document.getElementById("hookInput").value = txt; }
+
+    function resetSim(userTap) {
+      if (userTap) initAudio();
+      const pal = themes[document.getElementById("themeSel").value];
+      const mode = document.getElementById("modeSel").value;
+      rings = []; parts = []; trail = []; noteIdx = 0; flash = 0; escapedAll = false;
+      for (let i = 0; i < 7; i++) {
+        rings.push({
+          r: 170 + i * 48,
+          gap: Math.random() * Math.PI * 2,
+          gapSize: 0.72,
+          speed: (0.02 + i * 0.003) * (i % 2 === 0 ? 1 : -1) * (mode === "chaos" ? 1.4 : 1),
+          color: pal[i % pal.length],
+          alive: true
+        });
+      }
+      ball = { x: CX + (Math.random() - 0.5) * 40, y: CY - 40, vx: (Math.random() > 0.5 ? 7 : -7), vy: -6, r: 22, color: "#ffffff" };
+    }
+
+    function spawnSparks(x, y, color, count) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2, sp = 3 + Math.random() * 10;
+        parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, color, sz: 4 + Math.random() * 6 });
+      }
+    }
+
+    function shatterRing(ring) {
+      for (let a = 0; a < Math.PI * 2; a += 0.18) {
+        const px = CX + Math.cos(a) * ring.r, py = CY + Math.sin(a) * ring.r;
+        parts.push({ x: px, y: py, vx: Math.cos(a) * (4 + Math.random() * 7), vy: Math.sin(a) * (4 + Math.random() * 7), life: 1, color: ring.color, sz: 7 });
+      }
+    }
+
+    function stepPhysics() {
+      const mode = document.getElementById("modeSel").value;
+      rings.forEach(r => { if (r.alive) r.gap += r.speed; });
+      const active = rings.find(r => r.alive);
+
+      for (let s = 0; s < 3; s++) {
+        ball.vy += (mode === "chaos" ? 0.38 : 0.28) / 3;
+        ball.x += ball.vx / 3; ball.y += ball.vy / 3;
+
+        if (active) {
+          const dx = ball.x - CX, dy = ball.y - CY, dist = Math.hypot(dx, dy);
+          if (dist + ball.r >= active.r) {
+            let diff = Math.atan2(dy, dx) - active.gap;
+            diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+            if (Math.abs(diff) < active.gapSize / 2) {
+              if (dist >= active.r + ball.r * 0.35) {
+                active.alive = false; flash = 0.35;
+                shatterRing(active); playTone(true);
+                if (!rings.some(r => r.alive)) escapedAll = true;
+              }
+            } else {
+              const nx = dx / dist, ny = dy / dist;
+              ball.x = CX + nx * (active.r - ball.r);
+              ball.y = CY + ny * (active.r - ball.r);
+              const dot = ball.vx * nx + ball.vy * ny;
+              if (dot > 0) {
+                ball.vx -= 2 * dot * nx; ball.vy -= 2 * dot * ny;
+                const boost = mode === "chaos" ? 1.04 : 1.015;
+                ball.vx *= boost; ball.vy *= boost;
+                const sp = Math.hypot(ball.vx, ball.vy);
+                const maxSp = mode === "chaos" ? 26 : 19;
+                if (sp > maxSp) { ball.vx = (ball.vx / sp) * maxSp; ball.vy = (ball.vy / sp) * maxSp; }
+                if (sp < 9) { ball.vx *= 1.15; ball.vy *= 1.15; }
+                if (mode === "grow" && ball.r < 38) ball.r += 0.6;
+                ball.color = active.color; flash = 0.14;
+                spawnSparks(ball.x + nx * ball.r, ball.y + ny * ball.r, active.color, 10);
+                playTone(false);
+              }
+            }
+          }
         } else {
-          line = testLine;
+          if (ball.x < ball.r || ball.x > W - ball.r) ball.vx *= -1;
+          if (ball.y < ball.r || ball.y > H - ball.r) ball.vy *= -1;
         }
       }
-      lines.push(line.trim());
-      lines.forEach((l, i) => context.fillText(l, x, y + i * lineHeight));
-      return lines.length * lineHeight;
+
+      trail.push({ x: ball.x, y: ball.y, r: ball.r, c: ball.color });
+      if (trail.length > 18) trail.shift();
+      parts.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.15; p.life -= 0.025; });
+      parts = parts.filter(p => p.life > 0);
+      if (flash > 0) flash *= 0.88;
     }
 
-    function drawFrame(slideIdx, progress) {
-      const s = slides[slideIdx];
-      const W = 1080, H = 1920;
-
-      // Dynamic dark gradient background
-      const grad = ctx.createLinearGradient(0, 0, W, H);
-      const palettes = [
-        ["#09090b", "#1c1208", "#09090b"],
-        ["#09090b", "#1b0d14", "#09090b"],
-        ["#09090b", "#0c1724", "#09090b"],
-        ["#09090b", "#181024", "#09090b"],
-        ["#09090b", "#0a1f16", "#09090b"]
-      ];
-      const pal = palettes[slideIdx % palettes.length];
-      grad.addColorStop(0, pal[0]);
-      grad.addColorStop(0.5, pal[1]);
-      grad.addColorStop(1, pal[2]);
-      ctx.fillStyle = grad;
+    function draw(timeLeft) {
+      ctx.fillStyle = "#07070a";
       ctx.fillRect(0, 0, W, H);
 
-      // Subtle glowing orb
-      const orbY = 650 + Math.sin(progress * Math.PI * 2) * 35;
-      const radGrad = ctx.createRadialGradient(W / 2, orbY, 20, W / 2, orbY, 460);
-      radGrad.addColorStop(0, "rgba(245, 158, 11, 0.22)");
-      radGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
-      ctx.fillStyle = radGrad;
-      ctx.fillRect(0, 0, W, H);
-
-      // Top 5-segment progress bar
-      const barY = 90, gap = 16, padX = 70;
-      const segW = (W - padX * 2 - gap * 4) / 5;
-      for (let i = 0; i < 5; i++) {
-        const bx = padX + i * (segW + gap);
-        ctx.fillStyle = "rgba(255,255,255,0.18)";
-        ctx.fillRect(bx, barY, segW, 10);
-        if (i < slideIdx) {
-          ctx.fillStyle = "#f59e0b";
-          ctx.fillRect(bx, barY, segW, 10);
-        } else if (i === slideIdx) {
-          ctx.fillStyle = "#f59e0b";
-          ctx.fillRect(bx, barY, segW * Math.min(1, progress), 10);
-        }
+      if (flash > 0.01) {
+        const g = ctx.createRadialGradient(CX, CY, 40, CX, CY, 620);
+        g.addColorStop(0, `rgba(245,158,11,${flash})`);
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
       }
 
-      // Slide Tag Pill
-      ctx.font = "800 36px system-ui, sans-serif";
-      const tagText = (s.tag || "VIRAL").toUpperCase();
-      const tagW = ctx.measureText(tagText).width + 80;
-      const tagX = (W - tagW) / 2;
-      ctx.fillStyle = "rgba(245, 158, 11, 0.16)";
-      ctx.strokeStyle = "#f59e0b";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.roundRect(tagX, 560, tagW, 76, 38);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = "#fbbf24";
+      // Top Hook Text
+      const hook = document.getElementById("hookInput").value || "";
       ctx.textAlign = "center";
-      ctx.fillText(tagText, W / 2, 610);
-
-      // Main Headline
+      ctx.font = "900 56px system-ui, sans-serif";
       ctx.fillStyle = "#ffffff";
-      ctx.font = "900 84px system-ui, sans-serif";
-      const titleH = wrapText(ctx, s.title || "", W / 2, 760, 900, 104);
-
-      // Accent divider
-      const divY = 760 + titleH + 20;
-      ctx.fillStyle = "#f59e0b";
-      ctx.fillRect(W / 2 - 80, divY, 160, 10);
-
-      // Subtext
-      ctx.fillStyle = "#d4d4d8";
-      ctx.font = "600 48px system-ui, sans-serif";
-      wrapText(ctx, s.sub || "", W / 2, divY + 95, 860, 68);
-
-      // Bottom watermark / counter
-      ctx.fillStyle = "rgba(255,255,255,0.45)";
-      ctx.font = "700 32px system-ui, sans-serif";
-      ctx.fillText(`SLIDE ${slideIdx + 1} / 5`, W / 2, H - 120);
-    }
-
-    function syncEditor() {
-      document.getElementById("editTag").value = slides[currentSlide].tag;
-      document.getElementById("editTitle").value = slides[currentSlide].title;
-      document.getElementById("editSub").value = slides[currentSlide].sub;
-      document.querySelectorAll(".slide-tab").forEach((btn, idx) => {
-        btn.className = idx === currentSlide
-          ? "slide-tab px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-black"
-          : "slide-tab px-2.5 py-1.5 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300";
+      const words = hook.split(" ");
+      let line = "", y = 240;
+      words.forEach((w, i) => {
+        const test = line + w + " ";
+        if (ctx.measureText(test).width > 920 && i > 0) { ctx.fillText(line.trim(), CX, y); line = w + " "; y += 72; }
+        else line = test;
       });
-    }
+      ctx.fillText(line.trim(), CX, y);
 
-    function selectSlide(idx) {
-      currentSlide = idx;
-      slideStartTime = performance.now();
-      syncEditor();
-      drawFrame(currentSlide, 0.5);
-    }
+      // Rings
+      rings.forEach(r => {
+        if (!r.alive) return;
+        ctx.save();
+        ctx.strokeStyle = r.color; ctx.lineWidth = 14; ctx.lineCap = "round";
+        ctx.shadowColor = r.color; ctx.shadowBlur = 22;
+        ctx.beginPath();
+        ctx.arc(CX, CY, r.r, r.gap + r.gapSize / 2, r.gap + Math.PI * 2 - r.gapSize / 2);
+        ctx.stroke();
+        ctx.restore();
+      });
 
-    function updateCurrentSlide() {
-      slides[currentSlide].tag = document.getElementById("editTag").value;
-      slides[currentSlide].title = document.getElementById("editTitle").value;
-      slides[currentSlide].sub = document.getElementById("editSub").value;
-      drawFrame(currentSlide, 0.5);
-    }
+      // Trail
+      trail.forEach((t, i) => {
+        ctx.globalAlpha = (i / trail.length) * 0.45;
+        ctx.fillStyle = t.c;
+        ctx.beginPath(); ctx.arc(t.x, t.y, t.r * (i / trail.length), 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.globalAlpha = 1;
 
-    function togglePlay() {
-      isPlaying = !isPlaying;
-      slideStartTime = performance.now();
-      document.getElementById("playPauseBtn").textContent = isPlaying ? "⏸ Pause" : "▶ Play";
-    }
+      // Ball
+      ctx.save();
+      ctx.fillStyle = "#ffffff"; ctx.shadowColor = ball.color; ctx.shadowBlur = 30;
+      ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
 
-    function loadNicheScript() {
-      const key = document.getElementById("nicheSelect").value;
-      slides = JSON.parse(JSON.stringify(viralBank[key]));
-      selectSlide(0);
-    }
+      // Particles
+      parts.forEach(p => {
+        ctx.globalAlpha = p.life; ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.sz, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.globalAlpha = 1;
 
-    function quickTopic(topic) {
-      document.getElementById("customTopic").value = topic;
-      if (topic.includes("focus")) { document.getElementById("nicheSelect").value = "psychology"; loadNicheScript(); return; }
-      if (topic.includes("Ghar")) { document.getElementById("nicheSelect").value = "construction"; loadNicheScript(); return; }
-      if (topic.includes("traders")) { document.getElementById("nicheSelect").value = "trading"; loadNicheScript(); return; }
-      if (topic.includes("money")) { document.getElementById("nicheSelect").value = "money"; loadNicheScript(); return; }
-      if (topic.includes("self-respect")) { document.getElementById("nicheSelect").value = "respect"; loadNicheScript(); return; }
-      generateCustomScript();
-    }
+      // Bottom Counter
+      const broken = rings.filter(r => !r.alive).length;
+      ctx.font = "800 42px system-ui, sans-serif";
+      ctx.fillStyle = escapedAll ? "#34d399" : "#fbbf24";
+      ctx.fillText(escapedAll ? "🔥 ALL RINGS BROKEN! 🔥" : `RINGS BROKEN: ${broken} / ${rings.length}`, CX, H - 220);
 
-    function generateCustomScript() {
-      const topic = document.getElementById("customTopic").value.trim();
-      if (!topic) return shuffleScript();
-      slides = [
-        { tag: "MUST WATCH", title: topic, sub: "90% log is sach ko ignore kar dete hain." },
-        { tag: "POINT #1", title: "Sabse Badi Galti", sub: `${topic} ke baare mein bina soche decision lena.` },
-        { tag: "POINT #2", title: "Asli Solution Kya Hai?", sub: "Chhote aur consistent steps roz follow karna." },
-        { tag: "POINT #3", title: "Pro Secret", sub: "Jo log discipline rakhte hain, wahi top 5% mein aate hain." },
-        { tag: "SAVE & FOLLOW", title: "Aaj Se Shuru Karo!", sub: "Is video ko save karo aur dosto ko share karo." }
-      ];
-      selectSlide(0);
-    }
-
-    function shuffleScript() {
-      const keys = Object.keys(viralBank);
-      const nextKey = keys[Math.floor(Math.random() * keys.length)];
-       document.getElementById("nicheSelect").value = nextKey;
-      loadNicheScript();
-    }
-
-    function toggleRules(show) {
-      document.getElementById("rulesModal").classList.toggle("hidden", !show);
-    }
-
-    function downloadCurrentSlide() {
-      drawFrame(currentSlide, 1);
-      const a = document.createElement("a");
-      a.href = canvas.toDataURL("image/png");
-      a.download = `viralshort-slide-${currentSlide + 1}.png`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-    }
-
-    
-
-    async function shareLastVideo() {
-      if (!lastVideoBlob) return;
-      const file = new File([lastVideoBlob], `viralshort-1080p.${lastVideoExt}`, { type: lastVideoBlob.type });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: "ViralShort Studio Video" });
-      } else {
-        document.getElementById("manualDownloadLink").click();
+      if (timeLeft !== null) {
+        ctx.fillStyle = "rgba(255,255,255,0.2)";
+        ctx.fillRect(140, H - 150, 800, 14);
+        ctx.fillStyle = "#f59e0b";
+        ctx.fillRect(140, H - 150, 800 * timeLeft, 14);
       }
     }
+
     async function renderVideo() {
-      const overlay = document.getElementById("renderOverlay");
-      const progText = document.getElementById("renderProgress");
-      const readyBox = document.getElementById("downloadReadyBox");
-      const manualLink = document.getElementById("manualDownloadLink");
-      const wasPlaying = isPlaying;
-      isPlaying = false;
-      overlay.classList.remove("hidden");
-      progText.textContent = "1%";
-      readyBox.classList.add("hidden");
+      initAudio();
+      const overlay = document.getElementById("overlay"), prog = document.getElementById("prog");
+      const ready = document.getElementById("readyBox"), dl = document.getElementById("dlLink");
+      const durSec = parseInt(document.getElementById("durSel").value, 10) || 15;
+      const totalMs = durSec * 1000;
+
+      isRecording = true; resetSim(false);
+      overlay.classList.remove("hidden"); ready.classList.add("hidden"); prog.textContent = "1%";
 
       try {
-        const stream = canvas.captureStream(30);
-        const candidates = [
-          { mime: "video/webm;codecs=vp8", ext: "webm" },
-          { mime: "video/webm", ext: "webm" },
-          { mime: "video/mp4", ext: "mp4" }
+        const vStream = canvas.captureStream(30);
+        const tracks = [...vStream.getVideoTracks(), ...audioDest.stream.getAudioTracks()];
+        let stream = new MediaStream(tracks);
+        const cands = [
+          { m: "video/webm;codecs=vp8,opus", e: "webm" },
+          { m: "video/webm;codecs=vp8", e: "webm" },
+          { m: "video/webm", e: "webm" },
+          { m: "video/mp4", e: "mp4" }
         ];
-        let chosen = candidates.find(c => MediaRecorder.isTypeSupported(c.mime));
-        lastVideoExt = chosen ? chosen.ext : "webm";
+        let ch = cands.find(c => MediaRecorder.isTypeSupported(c.m));
+        lastExt = ch ? ch.e : "webm";
 
-        const options = chosen ? { mimeType: chosen.mime, videoBitsPerSecond: 2500000 } : {};
-        const recorder = new MediaRecorder(stream, options);
+        let rec;
+        try { rec = new MediaRecorder(stream, ch ? { mimeType: ch.m, videoBitsPerSecond: 2500000 } : {}); }
+        catch { rec = new MediaRecorder(vStream, { videoBitsPerSecond: 2500000 }); }
+
         const chunks = [];
-        recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
-
-        recorder.onstop = () => {
-          lastVideoBlob = new Blob(chunks, { type: recorder.mimeType || "video/webm" });
-          const url = URL.createObjectURL(lastVideoBlob);
-          const filename = `viralshort-1080p.${lastVideoExt}`;
-          manualLink.href = url;
-          manualLink.download = filename;
-
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = filename;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-
-          overlay.classList.add("hidden");
-          readyBox.classList.remove("hidden");
-          isPlaying = wasPlaying;
-          slideStartTime = performance.now();
+        rec.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+        rec.onstop = () => {
+          lastBlob = new Blob(chunks, { type: rec.mimeType || "video/webm" });
+          const url = URL.createObjectURL(lastBlob), fn = `viral-physics-${durSec}s.${lastExt}`;
+          dl.href = url; dl.download = fn;
+          const a = document.createElement("a"); a.href = url; a.download = fn;
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          overlay.classList.add("hidden"); ready.classList.remove("hidden"); isRecording = false;
         };
 
-        recorder.start(200);
-        const totalMs = slides.length * SLIDE_DURATION;
-        const start = performance.now();
-
-        function step(now) {
-          const elapsed = now - start;
-          if (elapsed >= totalMs) {
-            progText.textContent = "100%";
-            recorder.stop();
-            return;
-          }
-          const sIdx = Math.min(slides.length - 1, Math.floor(elapsed / SLIDE_DURATION));
-          const sProg = (elapsed % SLIDE_DURATION) / SLIDE_DURATION;
-          drawFrame(sIdx, sProg);
-          progText.textContent = `${Math.max(1, Math.round((elapsed / totalMs) * 100))}%`;
-          requestAnimationFrame(step);
+        rec.start(200);
+        const t0 = performance.now();
+        function recLoop(now) {
+          const el = now - t0;
+          if (el >= totalMs) { prog.textContent = "100%"; rec.stop(); return; }
+          stepPhysics(); draw(1 - el / totalMs);
+          prog.textContent = `${Math.max(1, Math.round((el / totalMs) * 100))}%`;
+          requestAnimationFrame(recLoop);
         }
-        requestAnimationFrame(step);
+        requestAnimationFrame(recLoop);
       } catch (err) {
-        overlay.classList.add("hidden");
-        isPlaying = wasPlaying;
+        overlay.classList.add("hidden"); isRecording = false;
         alert("Render Error: " + err.message);
       }
     }
-    
-    function animate(now) {
-      if (isPlaying && document.getElementById("renderOverlay").classList.contains("hidden")) {
-        const elapsed = now - slideStartTime;
-        if (elapsed >= SLIDE_DURATION) {
-          currentSlide = (currentSlide + 1) % slides.length;
-          slideStartTime = now;
-          syncEditor();
-        }
-        drawFrame(currentSlide, (now - slideStartTime) / SLIDE_DURATION);
-      }
-      requestAnimationFrame(animate);
+
+    async function shareVid() {
+      if (!lastBlob) return;
+      const f = new File([lastBlob], `viral-physics.${lastExt}`, { type: lastBlob.type });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: "ViralShort Physics" });
+      else document.getElementById("dlLink").click();
     }
 
-    syncEditor();
-    requestAnimationFrame(animate);
+    function loop() {
+      if (!isRecording) { stepPhysics(); draw(null); }
+      requestAnimationFrame(loop);
+    }
+    resetSim(false);
+    requestAnimationFrame(loop);
   </script>
 </body>
 </html>
