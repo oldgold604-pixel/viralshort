@@ -3,9 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ViralShort Pro — 3D & Real HD Studio</title>
+  <title>ViralShort AI — Prompt &amp; Editor</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     body { background: #09090b; color: #f4f4f5; font-family: system-ui, sans-serif; }
     .grad { background: linear-gradient(90deg, #f59e0b, #ec4899); }
@@ -17,308 +16,125 @@
   <header class="sticky top-0 z-30 bg-[#0d0d11]/95 backdrop-blur border-b border-zinc-800 px-4 py-3 flex items-center justify-between">
     <div class="flex items-center gap-2">
       <div class="w-8 h-8 rounded-lg grad flex items-center justify-center text-black font-black">▶</div>
-      <h1 class="font-extrabold text-base">ViralShort <span class="text-amber-400">Pro</span></h1>
+      <h1 class="font-extrabold text-base">ViralShort <span class="text-amber-400">AI</span></h1>
     </div>
     <div class="flex gap-1 bg-zinc-900 p-1 rounded-xl border border-zinc-800">
-      <button id="t3d" onclick="switchTab('3d')" class="tab-on px-3 py-1 rounded-lg text-xs">🧊 3D Studio</button>
-      <button id="thd" onclick="switchTab('hd')" class="tab-off px-3 py-1 rounded-lg text-xs">🎬 Real HD</button>
+      <button id="tAi" onclick="switchTab('ai')" class="tab-on px-3 py-1 rounded-lg text-xs">🤖 AI Hub</button>
+      <button id="tEd" onclick="switchTab('ed')" class="tab-off px-3 py-1 rounded-lg text-xs">🎬 Editor</button>
     </div>
   </header>
 
   <main class="max-w-md mx-auto px-4 pt-4 space-y-4">
-    <!-- 9:16 Composite Preview -->
-    <div class="relative rounded-2xl overflow-hidden bg-black border border-zinc-800 shadow-2xl mx-auto" style="aspect-ratio: 9/16; max-height: 440px;">
-      <canvas id="out" width="720" height="1280" class="w-full h-full object-contain"></canvas>
-      <div id="overlay" class="hidden absolute inset-0 bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6">
-        <div class="w-12 h-12 rounded-full border-4 border-amber-500 border-t-transparent animate-spin mb-3"></div>
-        <p class="font-bold text-white">Rendering HD Video...</p>
-        <p id="prog" class="text-amber-400 font-black text-3xl mt-1">0%</p>
-        <p class="text-xs text-zinc-400 mt-2">Screen band mat karein</p>
-      </div>
-    </div>
-
-    <!-- Action Bar -->
-    <div class="bg-[#121216] border border-zinc-800 rounded-2xl p-3.5 space-y-3">
-      <div class="grid grid-cols-3 gap-2">
-        <button id="sndBtn" onclick="toggleSound()" class="py-2 rounded-xl bg-zinc-800 text-amber-400 font-bold text-xs border border-zinc-700">🔊 Sound ON</button>
-        <select id="durSel" class="bg-zinc-800 text-white font-bold text-xs rounded-xl px-2 border border-zinc-700">
-          <option value="10">⏱ 10 Sec</option>
-          <option value="15" selected>⏱ 15 Sec</option>
-          <option value="20">⏱ 20 Sec</option>
-        </select>
-        <button onclick="reset3D()" class="py-2 rounded-xl bg-white text-black font-bold text-xs">🔄 Reset</button>
-      </div>
-
-      <button onclick="renderVideo()" class="w-full py-3.5 rounded-xl grad text-black font-extrabold text-sm shadow-lg active:scale-[0.98] transition">
-        🎬 Render &amp; Save HD Video
-      </button>
-
-      <div id="readyBox" class="hidden bg-emerald-500/10 border border-emerald-500/40 rounded-xl p-3 space-y-2">
-        <p class="text-xs font-bold text-emerald-400 text-center">✅ Video Ready! Downloads check karein.</p>
+    <!-- TAB 1: AI PROMPT + LAUNCHER -->
+    <div id="panelAi" class="space-y-4">
+      <div class="bg-[#121216] border border-zinc-800 rounded-2xl p-4 space-y-3">
+        <h2 class="font-bold text-sm text-white">1. Viral Style Chunein</h2>
         <div class="grid grid-cols-2 gap-2">
-          <a id="dlLink" download="viralshort-hd.webm" class="text-center py-2 rounded-lg bg-emerald-500 text-black font-bold text-xs">⬇ Save Again</a>
-          <button onclick="shareVid()" class="py-2 rounded-lg bg-zinc-800 text-white font-bold text-xs border border-zinc-700">📤 Share</button>
+          <button onclick="pickStyle('sand')" class="p-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-bold text-left hover:border-amber-500">🏖️ Kinetic Sand ASMR</button>
+          <button onclick="pickStyle('clay')" class="p-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-bold text-left hover:border-amber-500">🥣 Clay Strainer</button>
+          <button onclick="pickStyle('soft3d')" class="p-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-bold text-left hover:border-amber-500">⭐ 3D Soft Gold Star</button>
+          <button onclick="pickStyle('cook')" class="p-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-bold text-left hover:border-amber-500">🍳 POV Fast Cooking</button>
         </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-[11px] text-zinc-400 font-bold">2. Ready Realistic Prompt</label>
+            <button onclick="copyPrompt()" class="text-[11px] text-amber-400 font-bold">📋 Copy Only</button>
+          </div>
+          <textarea id="promptBox" rows="4" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-xs text-white outline-none focus:border-amber-500"></textarea>
+        </div>
+      </div>
+
+      <div class="bg-[#121216] border border-zinc-800 rounded-2xl p-4 space-y-2.5">
+        <h2 class="font-bold text-sm text-white">3. Copy &amp; Open Free AI Generator</h2>
+        <p class="text-[11px] text-zinc-400">Tap karte hi prompt copy ho jayega aur AI site khul jayegi—bas wahan Paste karke Generate karein:</p>
+        <button onclick="launchAI('https://app.klingai.com/global/text-to-video/new')" class="w-full py-3 rounded-xl grad text-black font-extrabold text-xs">⚡ Copy Prompt &amp; Open Kling AI</button>
+        <button onclick="launchAI('https://app.pixverse.ai/create')" class="w-full py-3 rounded-xl bg-zinc-800 border border-zinc-700 text-white font-bold text-xs">🎥 Copy Prompt &amp; Open PixVerse AI</button>
+        <button onclick="launchAI('https://hailuoai.video/create')" class="w-full py-3 rounded-xl bg-zinc-800 border border-zinc-700 text-white font-bold text-xs">✨ Copy Prompt &amp; Open Hailuo AI</button>
       </div>
     </div>
 
-    <!-- Viral Hook Text (Common) -->
-    <div class="bg-[#121216] border border-zinc-800 rounded-2xl p-3.5 space-y-2">
-      <label class="text-[11px] text-zinc-400 font-bold">Top Viral Hook Text</label>
-      <input id="hookInput" type="text" value="0% to 100% Softness... Satisfying! ✨" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-amber-500" />
-    </div>
+    <!-- TAB 2: VIDEO UPLOAD + VIRAL HOOK EDITOR -->
+    <div id="panelEd" class="hidden space-y-4">
+      <div class="relative rounded-2xl overflow-hidden bg-black border border-zinc-800 shadow-2xl mx-auto" style="aspect-ratio: 9/16; max-height: 430px;">
+        <canvas id="out" width="720" height="1280" class="w-full h-full object-contain"></canvas>
+        <div id="overlay" class="hidden absolute inset-0 bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6">
+          <div class="w-12 h-12 rounded-full border-4 border-amber-500 border-t-transparent animate-spin mb-3"></div>
+          <p class="font-bold text-white">Saving 9:16 HD Video...</p>
+          <p id="prog" class="text-amber-400 font-black text-3xl mt-1">0%</p>
+        </div>
+      </div>
 
-    <!-- TAB 1: 3D STUDIO CONTROLS -->
-    <div id="panel3d" class="bg-[#121216] border border-zinc-800 rounded-2xl p-4 space-y-3">
-      <h2 class="font-bold text-sm text-white">🧊 3D Soft-Body Settings</h2>
-      <div class="grid grid-cols-2 gap-2">
-        <div>
-          <label class="text-[11px] text-zinc-400 block mb-1">3D Shape</label>
-          <select id="shapeSel" onchange="buildMesh()" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-2.5 py-2 text-xs text-white">
-            <option value="knot">⭐ Golden Twist</option>
-            <option value="sphere">🫧 Soft Jelly Ball</option>
-            <option value="torus">🍩 Glossy Ring</option>
-            <option value="cube">🧊 Squishy Cube</option>
+      <div class="bg-[#121216] border border-zinc-800 rounded-2xl p-3.5 space-y-3">
+        <div class="flex gap-2">
+          <label class="flex-1 text-center py-2.5 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/40 text-xs font-bold cursor-pointer">
+            📂 Upload AI Video
+            <input type="file" accept="video/*" onchange="loadVid(event)" class="hidden" />
+          </label>
+          <select id="durSel" class="bg-zinc-800 text-white font-bold text-xs rounded-xl px-3 border border-zinc-700">
+            <option value="5">⏱ 5s</option>
+            <option value="10" selected>⏱ 10s</option>
+            <option value="15">⏱ 15s</option>
           </select>
         </div>
-        <div>
-          <label class="text-[11px] text-zinc-400 block mb-1">Material</label>
-          <select id="matSel" onchange="buildMesh()" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-2.5 py-2 text-xs text-white">
-            <option value="gold">✨ Luxury Gold</option>
-            <option value="pink">💖 Glossy Pink</option>
-            <option value="cyan">💎 Cyber Glass</option>
-            <option value="lime">💚 Neon Slime</option>
-          </select>
+
+        <input id="hookInput" type="text" value="Wait till the end... So Satisfying! 😱" placeholder="Top Viral Hook Text..." class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white" />
+
+        <button onclick="renderVideo()" class="w-full py-3.5 rounded-xl grad text-black font-extrabold text-sm">🎬 Render &amp; Save HD Short</button>
+
+        <div id="readyBox" class="hidden bg-emerald-500/10 border border-emerald-500/40 rounded-xl p-3 text-center space-y-2">
+          <p class="text-xs font-bold text-emerald-400">✅ Video Saved! Downloads check karein.</p>
+          <a id="dlLink" download="viralshort-ai.webm" class="inline-block px-4 py-2 rounded-lg bg-emerald-500 text-black font-bold text-xs">⬇ Save Again</a>
         </div>
       </div>
-    </div>
-
-    <!-- TAB 2: REAL HD HUB CONTROLS -->
-    <div id="panelhd" class="hidden bg-[#121216] border border-zinc-800 rounded-2xl p-4 space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="font-bold text-sm text-white">🎬 Real HD Video Hub</h2>
-        <label class="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-400 border border-amber-500/40 text-xs font-bold cursor-pointer">
-          📂 Phone Upload
-          <input type="file" accept="video/*" onchange="loadLocalVid(event)" class="hidden" />
-        </label>
-      </div>
-
-      <!-- Free Pexels API Key Box -->
-      <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl p-2.5 space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] text-zinc-400">Free Pexels API Key (1-time setup)</span>
-          <a href="https://www.pexels.com/api/new/" target="_blank" class="text-[11px] text-amber-400 underline font-bold">Get Free Key ↗</a>
-        </div>
-        <div class="flex gap-1.5">
-          <input id="apiKey" type="password" placeholder="Paste Pexels API key here..." class="flex-1 bg-black border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
-          <button onclick="saveKey()" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-black font-bold text-xs">Save</button>
-        </div>
-      </div>
-
-      <!-- Search Bar -->
-      <div class="flex gap-1.5">
-        <input id="qInput" type="text" value="kinetic sand" placeholder="Search cooking, chopping, sand..." class="flex-1 bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white" />
-        <button onclick="searchPexels()" class="px-4 py-2 rounded-xl grad text-black font-bold text-xs">Search</button>
-      </div>
-
-      <div class="flex flex-wrap gap-1.5">
-        <button onclick="quickSearch('kinetic sand')" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-[11px]">Kinetic Sand</button>
-        <button onclick="quickSearch('cooking chopping')" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-[11px]">Cooking ASMR</button>
-        <button onclick="quickSearch('pressure washing')" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-[11px]">Cleaning</button>
-        <button onclick="quickSearch('slime satisfying')" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-[11px]">Slime</button>
-      </div>
-
-      <div id="vidGrid" class="grid grid-cols-3 gap-2 max-h-60 overflow-y-auto"></div>
-      <p id="hdStatus" class="text-[11px] text-zinc-400 text-center">Phone se video upload karein ya Pexels par search karein.</p>
     </div>
   </main>
 
-  <video id="srcVid" crossorigin="anonymous" loop playsinline muted class="hidden"></video>
+  <video id="srcVid" loop playsinline muted class="hidden"></video>
 
   <script>
+    const prompts = {
+      sand: "Close-up macro shot, raw handheld phone camera, colorful layered pink and purple kinetic sand inside a clear glass being sliced smoothly with a sharp silver knife, ultra realistic sand grain texture, natural daylight, oddly satisfying ASMR, 9:16 vertical, 4k realistic.",
+      clay: "Top-down close-up shot, hands wearing black nitrile gloves pressing a metal mesh strainer slowly into bright neon soft clay, smooth colorful clay noodles squeezing through holes, natural studio lighting, hyper realistic texture, oddly satisfying ASMR, 9:16 vertical.",
+      soft3d: "Hyper-realistic 3D CGI physics simulation, glossy metallic gold star dropping onto a matte dark studio floor and squishing like ultra-soft jelly, realistic studio reflections, crisp shadows, Blender Cycles render, 60fps smooth motion, 9:16 vertical.",
+      cook: "First-person POV raw kitchen video, fast rhythmic knife chopping fresh colorful vegetables on a wooden cutting board, natural warm kitchen lighting, realistic handheld phone camera look, crisp culinary ASMR, 9:16 vertical."
+    };
+
+    const pBox = document.getElementById("promptBox");
     const out = document.getElementById("out"), ctx = out.getContext("2d");
-    const W = 720, H = 1280;
     const srcVid = document.getElementById("srcVid");
-    let mode = "3d", soundOn = true, isRec = false, lastBlob = null, lastExt = "webm";
-    let audioCtx = null, audioDest = null;
+    const W = 720, H = 1280;
+    let isRec = false;
 
-    // Load saved Pexels key
-    document.getElementById("apiKey").value = localStorage.getItem("pexels_key") || "";
+    function pickStyle(k) { pBox.value = prompts[k]; }
+    pickStyle("sand");
 
-    function saveKey() {
-      localStorage.setItem("pexels_key", document.getElementById("apiKey").value.trim());
-      alert("API Key save ho gayi! Ab aap search kar sakte hain.");
+    function copyPrompt() {
+      navigator.clipboard.writeText(pBox.value).then(() => alert("Prompt copy ho gaya!"));
+    }
+
+    function launchAI(url) {
+      navigator.clipboard.writeText(pBox.value).catch(()=>{});
+      window.open(url, "_blank");
     }
 
     function switchTab(t) {
-      mode = t;
-      document.getElementById("t3d").className = t === "3d" ? "tab-on px-3 py-1 rounded-lg text-xs" : "tab-off px-3 py-1 rounded-lg text-xs";
-      document.getElementById("thd").className = t === "hd" ? "tab-on px-3 py-1 rounded-lg text-xs" : "tab-off px-3 py-1 rounded-lg text-xs";
-      document.getElementById("panel3d").classList.toggle("hidden", t !== "3d");
-      document.getElementById("panelhd").classList.toggle("hidden", t !== "hd");
-      if (t === "hd" && srcVid.src) srcVid.play().catch(()=>{});
+      document.getElementById("tAi").className = t === "ai" ? "tab-on px-3 py-1 rounded-lg text-xs" : "tab-off px-3 py-1 rounded-lg text-xs";
+      document.getElementById("tEd").className = t === "ed" ? "tab-on px-3 py-1 rounded-lg text-xs" : "tab-off px-3 py-1 rounded-lg text-xs";
+      document.getElementById("panelAi").classList.toggle("hidden", t !== "ai");
+      document.getElementById("panelEd").classList.toggle("hidden", t !== "ed");
     }
 
-    // Audio Engine
-    function initAudio() {
-      if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        audioDest = audioCtx.createMediaStreamDestination();
-        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-        g.gain.value = 0.00001; o.connect(g); g.connect(audioDest); o.start();
-      }
-      if (audioCtx.state === "suspended") audioCtx.resume();
-    }
-
-    function playSquish(softPct) {
-      if (!soundOn && !isRec) return;
-      initAudio();
-      const now = audioCtx.currentTime;
-      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-      o.type = "sine";
-      const base = 180 + (100 - softPct) * 2.2;
-      o.frequency.setValueAtTime(base, now);
-      o.frequency.exponentialRampToValueAtTime(base * 0.45, now + 0.14);
-      g.gain.setValueAtTime(0.22, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-      o.connect(g);
-      if (soundOn) g.connect(audioCtx.destination);
-      g.connect(audioDest);
-      o.start(now); o.stop(now + 0.18);
-    }
-
-    function toggleSound() {
-      soundOn = !soundOn;
-      if (soundOn) initAudio();
-      document.getElementById("sndBtn").textContent = soundOn ? "🔊 Sound ON" : "🔇 Sound OFF";
-    }
-
-    // THREE.JS 3D SOFT-BODY ENGINE
-    const glCanvas = document.createElement("canvas");
-    const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, preserveDrawingBuffer: true });
-    renderer.setSize(W, H);
-    renderer.shadowMap.enabled = true;
-
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0c0c12);
-    const camera = new THREE.PerspectiveCamera(42, W / H, 0.1, 100);
-    camera.position.set(0, 1.2, 6.2);
-
-    const amb = new THREE.AmbientLight(0xffffff, 0.55); scene.add(amb);
-    const dir = new THREE.DirectionalLight(0xfff5e0, 1.4);
-    dir.position.set(4, 8, 5); dir.castShadow = true; scene.add(dir);
-    const rim = new THREE.PointLight(0xec4899, 1.6, 20);
-    rim.position.set(-4, 2, 3); scene.add(rim);
-
-    // Glossy Floor
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(16, 16),
-      new THREE.MeshStandardMaterial({ color: 0x181820, roughness: 0.25, metalness: 0.3 })
-    );
-    floor.rotation.x = -Math.PI / 2; floor.position.y = -1.6; floor.receiveShadow = true;
-    scene.add(floor);
-
-    let mesh = null, t3d = 0, vy = 0, posY = 1.6, squish = 0, softness = 10;
-    const matColors = { gold: 0xf59e0b, pink: 0xec4899, cyan: 0x06b6d4, lime: 0x22c55e };
-
-    function buildMesh() {
-      if (mesh) scene.remove(mesh);
-      const s = document.getElementById("shapeSel").value;
-      const m = document.getElementById("matSel").value;
-      let geo;
-      if (s === "knot") geo = new THREE.TorusKnotGeometry(0.85, 0.28, 100, 16);
-      else if (s === "sphere") geo = new THREE.SphereGeometry(1.05, 48, 48);
-      else if (s === "torus") geo = new THREE.TorusGeometry(0.9, 0.35, 32, 64);
-      else geo = new THREE.BoxGeometry(1.5, 1.5, 1.5, 8, 8, 8);
-
-      const mat = new THREE.MeshStandardMaterial({
-        color: matColors[m], metalness: m === "gold" ? 0.85 : 0.35,
-        roughness: m === "gold" ? 0.15 : 0.18
-      });
-      mesh = new THREE.Mesh(geo, mat);
-      mesh.castShadow = true;
-      scene.add(mesh);
-      reset3D();
-    }
-
-    function reset3D() { posY = 1.8; vy = 0; squish = 0; t3d = 0; softness = 10; }
-    buildMesh();
-
-    function step3D() {
-      t3d += 0.016;
-      softness = Math.min(100, Math.round((t3d % 15) / 15 * 100));
-      vy -= 0.012;
-      posY += vy;
-      if (posY <= -0.55) {
-        posY = -0.55;
-        vy = 0.24;
-        squish = 0.25 + (softness / 100) * 0.45;
-        playSquish(softness);
-      }
-      squish *= 0.86;
-      if (mesh) {
-        mesh.position.y = posY - squish * 0.45;
-        mesh.rotation.y += 0.018;
-        mesh.rotation.x += 0.01;
-        mesh.scale.set(1 + squish * 0.75, Math.max(0.35, 1 - squish), 1 + squish * 0.75);
-      }
-      renderer.render(scene, camera);
-    }
-
-    // REAL HD HUB (PEXELS + LOCAL)
-    function loadLocalVid(e) {
+    function loadVid(e) {
       const f = e.target.files[0];
       if (!f) return;
       srcVid.src = URL.createObjectURL(f);
       srcVid.play();
-      document.getElementById("hdStatus").textContent = "✅ Phone video loaded! Ab Render dabaye.";
     }
 
-    function quickSearch(q) { document.getElementById("qInput").value = q; searchPexels(); }
-
-    async function searchPexels() {
-      const key = document.getElementById("apiKey").value.trim();
-      if (!key) { alert("Pehle upar 'Get Free Key' se apni free Pexels API key paste karke Save karein."); return; }
-      const q = document.getElementById("qInput").value.trim() || "satisfying";
-      const grid = document.getElementById("vidGrid"), st = document.getElementById("hdStatus");
-      st.textContent = "Searching HD videos..."; grid.innerHTML = "";
-      try {
-        const res = await fetch(`https://api.pexels.com/videos/search?query=${encodeURIComponent(q)}&per_page=9&orientation=portrait`, {
-          headers: { Authorization: key }
-        });
-        const data = await res.json();
-        if (!data.videos || !data.videos.length) { st.textContent = "Koi video nahi mila, doosra keyword try karein."; return; }
-        st.textContent = "Kisi bhi video par tap karein preview ke liye:";
-        data.videos.forEach(v => {
-          const hd = v.video_files.find(f => f.quality === "hd") || v.video_files[0];
-          const btn = document.createElement("button");
-          btn.className = "relative rounded-lg overflow-hidden border border-zinc-700 aspect-[9/16] bg-black";
-          btn.innerHTML = `<img src="${v.image}" class="w-full h-full object-cover" />`;
-          btn.onclick = () => {
-            srcVid.src = hd.link;
-            srcVid.play().catch(()=>{});
-            st.textContent = "✅ HD Video loaded! Render dabakar save karein.";
-          };
-          grid.appendChild(btn);
-        });
-      } catch (err) { st.textContent = "Error: API Key check karein."; }
-    }
-
-    // COMPOSITE DRAW (9:16 + HOOK TEXT)
-    function drawComposite(timeLeft) {
-      ctx.fillStyle = "#09090b";
-      ctx.fillRect(0, 0, W, H);
-
-      if (mode === "3d") {
-        ctx.drawImage(glCanvas, 0, 0, W, H);
-        // Bottom Softness Bar
-        ctx.fillStyle = "rgba(0,0,0,0.55)";
-        ctx.fillRect(110, H - 180, 500, 64);
-        ctx.fillStyle = "#fbbf24";
-        ctx.font = "900 34px system-ui, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(`SOFTNESS: ${softness}%`, W / 2, H - 136);
-      } else if (srcVid.readyState >= 2) {
+    function drawFrame(timeLeft) {
+      ctx.fillStyle = "#09090b"; ctx.fillRect(0, 0, W, H);
+      if (srcVid.readyState >= 2) {
         const vr = srcVid.videoWidth / srcVid.videoHeight, cr = W / H;
         let dw = W, dh = H, dx = 0, dy = 0;
         if (vr > cr) { dw = H * vr; dx = (W - dw) / 2; }
@@ -326,21 +142,17 @@
         ctx.drawImage(srcVid, dx, dy, dw, dh);
       } else {
         ctx.fillStyle = "#71717a"; ctx.font = "700 28px system-ui"; ctx.textAlign = "center";
-        ctx.fillText("Video select ya upload karein", W / 2, H / 2);
+        ctx.fillText("Upload AI Video par tap karein", W / 2, H / 2);
       }
 
-      // Top Viral Hook
       const hook = document.getElementById("hookInput").value || "";
       if (hook) {
-        ctx.textAlign = "center"; ctx.font = "900 40px system-ui, sans-serif";
-        ctx.fillStyle = "rgba(0,0,0,0.55)";
-        ctx.fillRect(40, 90, W - 80, 120);
-        ctx.fillStyle = "#ffffff";
-        const words = hook.split(" ");
-        let line = "", y = 142;
+        ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(40, 90, W - 80, 115);
+        ctx.fillStyle = "#ffffff"; ctx.font = "900 38px system-ui"; ctx.textAlign = "center";
+        const words = hook.split(" "); let line = "", y = 140;
         words.forEach((w, i) => {
           const test = line + w + " ";
-          if (ctx.measureText(test).width > W - 120 && i > 0) { ctx.fillText(line.trim(), W / 2, y); line = w + " "; y += 48; }
+          if (ctx.measureText(test).width > W - 120 && i > 0) { ctx.fillText(line.trim(), W / 2, y); line = w + " "; y += 46; }
           else line = test;
         });
         ctx.fillText(line.trim(), W / 2, y);
@@ -352,73 +164,45 @@
       }
     }
 
-    async function renderVideo() {
-      initAudio();
+    function renderVideo() {
+      if (srcVid.readyState < 2) { alert("Pehle apna downloaded AI video upload karein."); return; }
       const ov = document.getElementById("overlay"), pr = document.getElementById("prog");
       const rb = document.getElementById("readyBox"), dl = document.getElementById("dlLink");
-      const dur = parseInt(document.getElementById("durSel").value, 10) || 15;
+      const dur = parseInt(document.getElementById("durSel").value, 10) || 10;
       const totalMs = dur * 1000;
-      isRec = true; if (mode === "3d") reset3D();
+      isRec = true; srcVid.currentTime = 0; srcVid.play();
       ov.classList.remove("hidden"); rb.classList.add("hidden"); pr.textContent = "1%";
 
       try {
-        const vStream = out.captureStream(30);
-        const tracks = [...vStream.getVideoTracks(), ...audioDest.stream.getAudioTracks()];
-        const stream = new MediaStream(tracks);
-        const cands = [
-          { m: "video/webm;codecs=vp8,opus", e: "webm" },
-          { m: "video/webm;codecs=vp8", e: "webm" },
-          { m: "video/webm", e: "webm" },
-          { m: "video/mp4", e: "mp4" }
-        ];
-        let ch = cands.find(c => MediaRecorder.isTypeSupported(c.m));
-        lastExt = ch ? ch.e : "webm";
-        let rec;
-        try { rec = new MediaRecorder(stream, ch ? { mimeType: ch.m, videoBitsPerSecond: 2500000 } : {}); }
-        catch { rec = new MediaRecorder(vStream, { videoBitsPerSecond: 2500000 }); }
-
+        const stream = out.captureStream(30);
+        const rec = new MediaRecorder(stream, { videoBitsPerSecond: 2500000 });
         const chunks = [];
         rec.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
         rec.onstop = () => {
-          lastBlob = new Blob(chunks, { type: rec.mimeType || "video/webm" });
-          const url = URL.createObjectURL(lastBlob), fn = `viralshort-${mode}-${dur}s.${lastExt}`;
-          dl.href = url; dl.download = fn;
-          const a = document.createElement("a"); a.href = url; a.download = fn;
+          const blob = new Blob(chunks, { type: rec.mimeType || "video/webm" });
+          const url = URL.createObjectURL(blob);
+          dl.href = url; dl.download = `viralshort-ai-${dur}s.webm`;
+          const a = document.createElement("a"); a.href = url; a.download = dl.download;
           document.body.appendChild(a); a.click(); document.body.removeChild(a);
           ov.classList.add("hidden"); rb.classList.remove("hidden"); isRec = false;
         };
-
         rec.start(200);
         const t0 = performance.now();
-        function recLoop(now) {
+        function step(now) {
           const el = now - t0;
           if (el >= totalMs) { pr.textContent = "100%"; rec.stop(); return; }
-          if (mode === "3d") step3D();
-          drawComposite(1 - el / totalMs);
+          drawFrame(1 - el / totalMs);
           pr.textContent = `${Math.max(1, Math.round((el / totalMs) * 100))}%`;
-          requestAnimationFrame(recLoop);
+          requestAnimationFrame(step);
         }
-        requestAnimationFrame(recLoop);
+        requestAnimationFrame(step);
       } catch (err) {
         ov.classList.add("hidden"); isRec = false;
         alert("Render Error: " + err.message);
       }
     }
 
-    async function shareVid() {
-      if (!lastBlob) return;
-      const f = new File([lastBlob], `viralshort.${lastExt}`, { type: lastBlob.type });
-      if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: "ViralShort Pro" });
-      else document.getElementById("dlLink").click();
-    }
-
-    function loop() {
-      if (!isRec) {
-        if (mode === "3d") step3D();
-        drawComposite(null);
-      }
-      requestAnimationFrame(loop);
-    }
+    function loop() { if (!isRec) drawFrame(null); requestAnimationFrame(loop); }
     requestAnimationFrame(loop);
   </script>
 </body>
